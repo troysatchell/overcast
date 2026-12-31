@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Flatpage — Kindle-Like Paper Display",
+  "version": "1.0.0",
+  "description": "Transforms glowing web pages into calm matte e-ink paper with white-point cap, black-floor lift, desaturation, grain, and reading mode.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Flatpage Paper Mode"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["paper.css"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
