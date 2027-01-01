@@ -6,12 +6,14 @@ import Foundation
 import ServiceManagement
 import SwiftUI
 
-/// Central coordinator uniting all optical, per-display override, flicker-free, circadian, Art Mode, Focus/Limits, and Paper Home subsystems.
+/// Central coordinator uniting Day/Night Shift circadian optics, per-display overrides, flicker-free dimming, Art Mode, Focus/Limits, and Paper Home.
 @MainActor
 public final class FlatpageController: ObservableObject {
     private struct PersistedSettings: Codable {
         var isEnabled: Bool
         var config: OpticalConfig
+        var dayConfig: OpticalConfig?
+        var nightConfig: OpticalConfig?
         var displayOverrides: [String: OpticalConfig]?
         var disabledDisplayKeys: [String]?
         var schedule: CircadianSchedule
@@ -34,10 +36,39 @@ public final class FlatpageController: ObservableObject {
     @Published public var isEnabled: Bool = true { didSet { persistAndApply() } }
     @Published public var isTrueColorPeek: Bool = false { didSet { applyCurrentState() } }
     @Published public var snoozeUntil: Date? = nil { didSet { applyCurrentState() } }
-    @Published public var config: OpticalConfig = OpticalConfig.preset(.cartaDay) { didSet { persistAndApply() } }
-    @Published public var schedule: CircadianSchedule = CircadianSchedule() { didSet { evaluateScheduleIfNeeded(); persistAndApply() } }
 
-    // Per-display independent calibration overrides (keyed by stable monitor UUID / vendor-model-serial)
+    // Dedicated Daytime & Night Shift profiles (remembered independently!)
+    @Published public var dayConfig: OpticalConfig = OpticalConfig.preset(.cartaDay) { didSet { persistAndApply() } }
+    @Published public var nightConfig: OpticalConfig = {
+        var c = OpticalConfig.preset(.amber)
+        c.softwareBrightness = 0.88
+        return c
+    }() { didSet { persistAndApply() } }
+
+    @Published public var schedule: CircadianSchedule = {
+        let coords = CircadianSchedule.defaultCoordinates()
+        return CircadianSchedule(
+            isEnabled: true,
+            mode: .automatic,
+            basis: .sunriseSunset,
+            latitude: coords.lat,
+            longitude: coords.lon
+        )
+    }() { didSet { persistAndApply() } }
+
+    // Backwards-compatible alias for active phase config
+    public var config: OpticalConfig {
+        get { resolvedGlobalConfig() }
+        set {
+            if isEditingNightProfile {
+                nightConfig = newValue
+            } else {
+                dayConfig = newValue
+            }
+        }
+    }
+
+    // Per-display independent calibration overrides (keyed by stable monitor hardware identity)
     @Published public var displayOverrides: [String: OpticalConfig] = [:] { didSet { persistAndApply() } }
     @Published public var disabledDisplayKeys: Set<String> = [] { didSet { persistAndApply() } }
     /// `nil` = editing All Displays globally; non-nil = editing that specific display's `stableKey`.
@@ -84,7 +115,6 @@ public final class FlatpageController: ObservableObject {
         syncLaunchAtLoginStatus()
         wireCallbacks()
         isBootstrapping = false
-        evaluateScheduleIfNeeded()
         applyCurrentState()
         startScheduleTimer()
     }
@@ -94,6 +124,78 @@ public final class FlatpageController: ObservableObject {
         snoozeTimer?.invalidate()
     }
 
+    // MARK: - Day & Night Shift Resolution
+
+    public var isEditingNightProfile: Bool {
+        switch schedule.mode {
+        case .day: return false
+        case .night: return true
+        case .automatic:
+            return schedule.blendFactors().nightBlend >= 0.5
+        }
+    }
+
+    public var currentNightBlend: Double {
+        schedule.blendFactors().nightBlend
+    }
+
+    /// Computes the live global OpticalConfig smoothly blended across Daytime -> Night Shift -> Late Night.
+    public func resolvedGlobalConfig(at date: Date = Date()) -> OpticalConfig {
+        let factors = schedule.blendFactors(at: date)
+        let baseDayToNight = OpticalConfig.interpolate(from: dayConfig, to: nightConfig, t: factors.nightBlend)
+        if factors.lateNightBlend > 0.001 {
+            var lateTarget = OpticalConfig.preset(schedule.nightPreset)
+            lateTarget.softwareBrightness = min(nightConfig.softwareBrightness, lateTarget.softwareBrightness)
+            return OpticalConfig.interpolate(from: baseDayToNight, to: lateTarget, t: factors.lateNightBlend)
+        }
+        return baseDayToNight
+    }
+
+    public var nightShiftStatusText: String {
+        let b = schedule.boundaryHours()
+        let factors = schedule.blendFactors()
+        switch schedule.mode {
+        case .day:
+            return "Daytime"
+        case .night:
+            return "Night Shift"
+        case .automatic:
+            if factors.nightBlend > 0.02 && factors.nightBlend < 0.98 {
+                let pct = Int(round(factors.nightBlend * 100))
+                return "Shifting \(pct)%"
+            } else if factors.lateNightBlend > 0.5 {
+                return "Late Night · \(CircadianSchedule.formatClockHour(b.dayStart))"
+            } else if factors.nightBlend >= 0.98 {
+                return "Night · until \(CircadianSchedule.formatClockHour(b.dayStart))"
+            } else {
+                let label = schedule.basis == .sunriseSunset ? "Sunset" : "Night"
+                return "\(label) \(CircadianSchedule.formatClockHour(b.eveningStart))"
+            }
+        }
+    }
+
+    public func setDayNightMode(_ mode: DayNightMode) {
+        schedule.mode = mode
+        schedule.isEnabled = (mode == .automatic)
+        HotkeyAndBrightnessController.performHapticClick()
+        let subtitle: String
+        switch mode {
+        case .day: subtitle = "\(dayConfig.presetID.displayName) · \(Int(dayConfig.warmthKelvin))K"
+        case .night: subtitle = "\(nightConfig.presetID.displayName) · \(nightConfig.redOnlyMode ? "Red" : "\(Int(nightConfig.warmthKelvin))K")"
+        case .automatic: subtitle = nightShiftStatusText
+        }
+        hotkeyController.showHUD(
+            icon: mode == .day ? "sun.max" : (mode == .night ? "moon.fill" : "sun.horizon"),
+            title: mode == .day ? "Daytime" : (mode == .night ? "Night Shift" : "Auto Day / Night"),
+            subtitle: subtitle
+        )
+    }
+
+    public func toggleDayNightQuick() {
+        let nextMode: DayNightMode = isEditingNightProfile ? .day : .night
+        setDayNightMode(nextMode)
+    }
+
     // MARK: - Per-Display Optical Configuration Helpers
 
     public var selectedDisplayDescriptor: DisplayDescriptor? {
@@ -101,20 +203,31 @@ public final class FlatpageController: ObservableObject {
         return displayManager.displays.first { $0.stableKey == key }
     }
 
-    public func effectiveConfig(for display: DisplayDescriptor) -> OpticalConfig {
-        displayOverrides[display.stableKey] ?? config
+    /// Returns the live rendered OpticalConfig for a display, applying smooth Night Shift delta onto custom monitor overrides.
+    public func effectiveConfig(for display: DisplayDescriptor, at date: Date = Date()) -> OpticalConfig {
+        let resolvedGlobal = resolvedGlobalConfig(at: date)
+        guard let customBase = displayOverrides[display.stableKey] else {
+            return resolvedGlobal
+        }
+        let factors = schedule.blendFactors(at: date)
+        if factors.nightBlend > 0.001 {
+            return OpticalConfig.applyingPhaseShift(to: customBase, from: dayConfig, to: resolvedGlobal)
+        }
+        return customBase
     }
 
     public func effectiveConfig(forKey key: String?) -> OpticalConfig {
-        guard let key else { return config }
-        return displayOverrides[key] ?? config
+        guard let key else {
+            return isEditingNightProfile ? nightConfig : dayConfig
+        }
+        return displayOverrides[key] ?? resolvedGlobalConfig()
     }
 
     public func hasCustomOverride(for key: String) -> Bool {
         displayOverrides[key] != nil
     }
 
-    /// Reads or writes the optical config for the currently selected scope (`All Displays` or one specific monitor).
+    /// Reads or writes the optical config for the currently selected scope (`All Displays` in current Day/Night phase, or one specific monitor).
     public var activeEditingConfig: OpticalConfig {
         get { effectiveConfig(forKey: selectedDisplayScope) }
         set { setConfig(newValue, forKey: selectedDisplayScope) }
@@ -123,8 +236,10 @@ public final class FlatpageController: ObservableObject {
     public func setConfig(_ newConfig: OpticalConfig, forKey key: String?) {
         if let key {
             displayOverrides[key] = newConfig
+        } else if isEditingNightProfile {
+            nightConfig = newConfig
         } else {
-            config = newConfig
+            dayConfig = newConfig
         }
     }
 
@@ -141,7 +256,7 @@ public final class FlatpageController: ObservableObject {
 
     public func syncAllDisplays(to sourceKey: String? = nil) {
         let target = effectiveConfig(forKey: sourceKey ?? selectedDisplayScope)
-        config = target
+        setConfig(target, forKey: nil)
         displayOverrides.removeAll()
         HotkeyAndBrightnessController.performHapticClick()
     }
@@ -207,7 +322,7 @@ public final class FlatpageController: ObservableObject {
         hotkeyController.showHUD(
             icon: isEnabled ? "cloud.fill" : "sun.max",
             title: isEnabled ? "Overcast On" : "Overcast Off",
-            subtitle: isEnabled ? config.presetID.fullLabel : "True display restored"
+            subtitle: isEnabled ? resolvedGlobalConfig().presetID.fullLabel : "True display restored"
         )
     }
 
@@ -244,10 +359,9 @@ public final class FlatpageController: ObservableObject {
                 next.softwareBrightness = min(max(next.softwareBrightness + delta, 0.15), 1.0)
             }
         } else {
-            var nextGlobal = config
-            nextGlobal.softwareBrightness = min(max(nextGlobal.softwareBrightness + delta, 0.15), 1.0)
-            config = nextGlobal
-            // Also nudge any per-display overrides so global hotkey dims all screens smoothly together
+            updateConfig(forKey: nil) { next in
+                next.softwareBrightness = min(max(next.softwareBrightness + delta, 0.15), 1.0)
+            }
             for k in Array(displayOverrides.keys) {
                 if var ov = displayOverrides[k] {
                     ov.softwareBrightness = min(max(ov.softwareBrightness + delta, 0.15), 1.0)
@@ -303,7 +417,7 @@ public final class FlatpageController: ObservableObject {
             return
         }
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
+            contentRect: NSRect(x: 0, y: 0, width: 820, height: 640),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
@@ -347,11 +461,11 @@ public final class FlatpageController: ObservableObject {
         if isSnoozedNow { return "Snoozed" }
         if pauseOnBattery && displayManager.isOnBattery { return "Paused on Battery" }
         if appRuleMonitor.isPausedByAppRule { return "Paused for \(appRuleMonitor.frontmostAppName)" }
-        return activeEditingConfig.presetID.displayName
+        let phaseTag = isEditingNightProfile ? "Night · " : ""
+        return "\(phaseTag)\(activeEditingConfig.presetID.displayName)"
     }
 
     public func applyCurrentState() {
-        // If selected display was unplugged, smoothly return scope to All Displays
         if let scope = selectedDisplayScope, !displayManager.displays.contains(where: { $0.stableKey == scope }) {
             selectedDisplayScope = nil
         }
@@ -365,10 +479,11 @@ public final class FlatpageController: ObservableObject {
             return
         }
 
+        let now = Date()
         let allIDs = displayManager.displays.map(\.id)
         var configsByDisplay: [CGDirectDisplayID: OpticalConfig] = [:]
         for d in displayManager.displays where isDisplayEnabled(d) {
-            configsByDisplay[d.id] = effectiveConfig(for: d)
+            configsByDisplay[d.id] = effectiveConfig(for: d, at: now)
         }
 
         let flickerHardware = flickerFreeEnabled && (!displayManager.isOnBattery || flickerFreeOnBattery)
@@ -436,6 +551,8 @@ public final class FlatpageController: ObservableObject {
                 self.stepSoftwareBrightness(delta: -0.0625)
             case .brightnessUp:
                 self.stepSoftwareBrightness(delta: 0.0625)
+            case .toggleDayNightShift:
+                self.toggleDayNightQuick()
             }
         }
 
@@ -446,18 +563,13 @@ public final class FlatpageController: ObservableObject {
     }
 
     private func startScheduleTimer() {
+        // Re-evaluates smooth twilight ramp every 60 seconds when in Auto mode
         scheduleTimer = Timer.scheduledTimer(withTimeInterval: 60.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.evaluateScheduleIfNeeded()
+                guard let self, self.schedule.mode == .automatic else { return }
+                self.objectWillChange.send()
+                self.applyCurrentState()
             }
-        }
-    }
-
-    public func evaluateScheduleIfNeeded() {
-        guard schedule.isEnabled else { return }
-        let targetPreset = schedule.activePreset()
-        if config.presetID != targetPreset {
-            selectPreset(targetPreset, forKey: nil, useSelectedScope: false)
         }
     }
 
@@ -470,7 +582,9 @@ public final class FlatpageController: ObservableObject {
     public func saveSettings() {
         let blob = PersistedSettings(
             isEnabled: isEnabled,
-            config: config,
+            config: dayConfig,
+            dayConfig: dayConfig,
+            nightConfig: nightConfig,
             displayOverrides: displayOverrides,
             disabledDisplayKeys: Array(disabledDisplayKeys),
             schedule: schedule,
@@ -499,7 +613,10 @@ public final class FlatpageController: ObservableObject {
             return
         }
         isEnabled = blob.isEnabled
-        config = blob.config
+        dayConfig = blob.dayConfig ?? blob.config
+        if let savedNight = blob.nightConfig {
+            nightConfig = savedNight
+        }
         displayOverrides = blob.displayOverrides ?? [:]
         disabledDisplayKeys = Set(blob.disabledDisplayKeys ?? [])
         schedule = blob.schedule

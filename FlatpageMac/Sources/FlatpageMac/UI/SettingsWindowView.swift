@@ -60,6 +60,103 @@ public struct SettingsWindowView: View {
 
     private var displayTab: some View {
         VStack(alignment: .leading, spacing: 22) {
+            // Daytime & Night Shift Schedule + Independent Profiles (front and center!)
+            sectionHeader("Daytime & Night Shift", subtitle: "Maintain separate calm paper settings for daylight vs. evening, with smooth twilight ramping across all connected displays.")
+
+            GroupBox("Schedule & Twilight Transition") {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Picker("Active Mode", selection: Binding(
+                            get: { controller.schedule.mode },
+                            set: { controller.setDayNightMode($0) }
+                        )) {
+                            Text("Auto (Scheduled)").tag(DayNightMode.automatic)
+                            Text("Daytime").tag(DayNightMode.day)
+                            Text("Night Shift").tag(DayNightMode.night)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: 310)
+
+                        Spacer()
+
+                        Text(controller.nightShiftStatusText)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
+
+                    if controller.schedule.mode == .automatic {
+                        HStack(spacing: 14) {
+                            Picker("Schedule", selection: $controller.schedule.basis) {
+                                Text("Local Sunrise → Sunset (Offline)").tag(ScheduleBasis.sunriseSunset)
+                                Text("Custom Hours").tag(ScheduleBasis.customHours)
+                            }
+                            .pickerStyle(.segmented)
+                            .frame(width: 340)
+
+                            Picker("Fade", selection: $controller.schedule.transitionMinutes) {
+                                Text("Instant").tag(0)
+                                Text("15 min").tag(15)
+                                Text("30 min").tag(30)
+                                Text("60 min").tag(60)
+                            }
+                            .frame(width: 145)
+                        }
+
+                        if controller.schedule.basis == .customHours {
+                            HStack(spacing: 16) {
+                                Stepper("Day: \(controller.schedule.dayStartHour):00", value: $controller.schedule.dayStartHour, in: 4...12)
+                                Stepper("Night Shift: \(controller.schedule.eveningStartHour):00", value: $controller.schedule.eveningStartHour, in: 14...22)
+                                Stepper("Late Night: \(controller.schedule.nightStartHour):\(String(format: "%02d", controller.schedule.nightStartMinute))", value: $controller.schedule.nightStartHour, in: 19...23)
+                            }
+                        } else {
+                            let solar = CircadianSchedule.solarHours(date: Date(), latitude: controller.schedule.latitude, longitude: controller.schedule.longitude)
+                            HStack(spacing: 10) {
+                                Text("Lat:").font(.caption)
+                                TextField("40.71", value: $controller.schedule.latitude, format: .number).frame(width: 72)
+                                Text("Lon:").font(.caption)
+                                TextField("-74.00", value: $controller.schedule.longitude, format: .number).frame(width: 72)
+                                Spacer()
+                                Text("Today: Sunrise \(CircadianSchedule.formatClockHour(solar.sunrise)) · Sunset \(CircadianSchedule.formatClockHour(solar.sunset))")
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        HStack(spacing: 14) {
+                            Toggle("Deepen after \(controller.schedule.nightStartHour):\(String(format: "%02d", controller.schedule.nightStartMinute)) (Late Night)", isOn: $controller.schedule.enableLateNightStage)
+                            if controller.schedule.enableLateNightStage {
+                                Picker("", selection: $controller.schedule.nightPreset) {
+                                    Text("Ember").tag(PaperPresetID.ember)
+                                    Text("Deep Red").tag(PaperPresetID.deepRed)
+                                    Text("Amber").tag(PaperPresetID.amber)
+                                }
+                                .frame(width: 120)
+                            }
+                        }
+                    }
+                }
+                .padding(8)
+            }
+
+            HStack(alignment: .top, spacing: 12) {
+                phaseProfileCard(
+                    title: "Daytime Profile",
+                    icon: "sun.max",
+                    isCurrentlyActive: !controller.isEditingNightProfile,
+                    config: $controller.dayConfig,
+                    onPreview: { controller.setDayNightMode(.day) }
+                )
+                phaseProfileCard(
+                    title: "Night Shift Profile",
+                    icon: "moon.fill",
+                    isCurrentlyActive: controller.isEditingNightProfile,
+                    config: $controller.nightConfig,
+                    onPreview: { controller.setDayNightMode(.night) }
+                )
+            }
+
+            Divider()
+
             sectionHeader("Paper Textures (10 Crafted Surfaces)", subtitle: "Pixel-aligned procedural Metal grain rendered once per change — 0% idle GPU.")
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 165), spacing: 10)], spacing: 10) {
@@ -144,54 +241,6 @@ public struct SettingsWindowView: View {
                             set: { var c = controller.config; c.deskLampIntensity = $0; controller.config = c }
                         ), in: 0...1)
                         Text("\(Int(round(controller.config.deskLampIntensity * 100)))%").font(.system(size: 11, design: .monospaced))
-                    }
-                }
-                .padding(8)
-            }
-
-            // Circadian Schedule
-            GroupBox("Circadian Schedule (Day · Evening · Night)") {
-                VStack(alignment: .leading, spacing: 10) {
-                    Toggle("Automatically shift modes throughout the day", isOn: $controller.schedule.isEnabled)
-
-                    Picker("Schedule Basis", selection: $controller.schedule.basis) {
-                        Text("Custom Hours").tag(ScheduleBasis.customHours)
-                        Text("Local Sunrise & Sunset (Offline)").tag(ScheduleBasis.sunriseSunset)
-                    }
-                    .pickerStyle(.segmented)
-
-                    if controller.schedule.basis == .customHours {
-                        HStack(spacing: 16) {
-                            Stepper("Day: \(controller.schedule.dayStartHour):00", value: $controller.schedule.dayStartHour, in: 4...12)
-                            Stepper("Evening: \(controller.schedule.eveningStartHour):00", value: $controller.schedule.eveningStartHour, in: 15...21)
-                            Stepper("Night: \(controller.schedule.nightStartHour):00", value: $controller.schedule.nightStartHour, in: 19...23)
-                        }
-                    } else {
-                        let solar = CircadianSchedule.solarHours(date: Date(), latitude: controller.schedule.latitude, longitude: controller.schedule.longitude)
-                        HStack {
-                            Text("Lat:").font(.caption)
-                            TextField("40.71", value: $controller.schedule.latitude, format: .number).frame(width: 74)
-                            Text("Lon:").font(.caption)
-                            TextField("-74.00", value: $controller.schedule.longitude, format: .number).frame(width: 74)
-                            Spacer()
-                            Text(String(format: "Today: Sunrise %02d:%02d · Sunset %02d:%02d",
-                                        Int(solar.sunrise), Int((solar.sunrise.truncatingRemainder(dividingBy: 1)) * 60),
-                                        Int(solar.sunset), Int((solar.sunset.truncatingRemainder(dividingBy: 1)) * 60)))
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    HStack(spacing: 14) {
-                        Picker("Day", selection: $controller.schedule.dayPreset) {
-                            ForEach(PaperPresetID.shippedPresets) { Text($0.displayName).tag($0) }
-                        }
-                        Picker("Evening", selection: $controller.schedule.eveningPreset) {
-                            ForEach(PaperPresetID.shippedPresets) { Text($0.displayName).tag($0) }
-                        }
-                        Picker("Night", selection: $controller.schedule.nightPreset) {
-                            ForEach(PaperPresetID.shippedPresets) { Text($0.displayName).tag($0) }
-                        }
                     }
                 }
                 .padding(8)
@@ -760,6 +809,7 @@ public struct SettingsWindowView: View {
             GroupBox("Global Keyboard Shortcuts") {
                 VStack(alignment: .leading, spacing: 6) {
                     shortcutRow("⌘⇧P", "Toggle Overcast paper display on / off")
+                    shortcutRow("⌘⇧N", "Switch between Daytime & Night Shift profiles")
                     shortcutRow("⌃⌥⌘⎋", "Quick True-Color Peek (instant bypass & return)")
                     shortcutRow("⌘⇧H", "Toggle Paper Home Mode (Paper Computer <-> Desktop Lite)")
                     shortcutRow("⌘⇧A", "Launch Art Mode framed gallery")
@@ -810,6 +860,100 @@ public struct SettingsWindowView: View {
     }
 
     // MARK: - Helpers
+
+    private func phaseProfileCard(
+        title: String,
+        icon: String,
+        isCurrentlyActive: Bool,
+        config: Binding<OpticalConfig>,
+        onPreview: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Label(title, systemImage: icon)
+                    .font(.system(size: 13, weight: .semibold, design: .serif))
+                Spacer()
+                if isCurrentlyActive {
+                    Text("Active")
+                        .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color.primary.opacity(0.12))
+                        .cornerRadius(4)
+                } else {
+                    Button("Preview") { onPreview() }
+                        .controlSize(.small)
+                }
+            }
+
+            Picker("Preset", selection: Binding(
+                get: { config.wrappedValue.presetID },
+                set: { newPreset in
+                    var next = OpticalConfig.preset(newPreset)
+                    next.softwareBrightness = config.wrappedValue.softwareBrightness
+                    next.deskLamp = config.wrappedValue.deskLamp
+                    next.deskLampIntensity = config.wrappedValue.deskLampIntensity
+                    config.wrappedValue = next
+                }
+            )) {
+                ForEach(PaperPresetID.shippedPresets) { Text($0.displayName).tag($0) }
+                if config.wrappedValue.presetID == .custom { Text("Custom").tag(PaperPresetID.custom) }
+            }
+            .controlSize(.small)
+
+            compactDisplaySlider(
+                label: "Warmth",
+                valueText: config.wrappedValue.redOnlyMode ? "Red" : "\(Int(config.wrappedValue.warmthKelvin))K",
+                value: Binding(
+                    get: { config.wrappedValue.warmthKelvin },
+                    set: { config.wrappedValue.warmthKelvin = $0; config.wrappedValue.redOnlyMode = false; config.wrappedValue.presetID = .custom }
+                ),
+                range: 1800...6500
+            )
+            compactDisplaySlider(
+                label: "White Cap",
+                valueText: "\(Int(round(config.wrappedValue.whiteCap * 100)))%",
+                value: Binding(
+                    get: { config.wrappedValue.whiteCap },
+                    set: { config.wrappedValue.whiteCap = $0; config.wrappedValue.presetID = .custom }
+                ),
+                range: 0.35...1.0
+            )
+            compactDisplaySlider(
+                label: "Saturation",
+                valueText: "\(Int(round(config.wrappedValue.saturation * 100)))%",
+                value: Binding(
+                    get: { config.wrappedValue.saturation },
+                    set: { config.wrappedValue.saturation = $0; config.wrappedValue.presetID = .custom }
+                ),
+                range: 0.0...1.0
+            )
+            compactDisplaySlider(
+                label: "Brightness",
+                valueText: "\(Int(round(config.wrappedValue.softwareBrightness * 100)))%",
+                value: Binding(
+                    get: { config.wrappedValue.softwareBrightness },
+                    set: { config.wrappedValue.softwareBrightness = $0 }
+                ),
+                range: 0.15...1.0
+            )
+            Picker("Desk Lamp", selection: Binding(
+                get: { config.wrappedValue.deskLamp },
+                set: {
+                    config.wrappedValue.deskLamp = $0
+                    if $0 != .off && config.wrappedValue.deskLampIntensity < 0.1 {
+                        config.wrappedValue.deskLampIntensity = 0.45
+                    }
+                }
+            )) {
+                ForEach(DeskLampStyle.allCases) { Text($0.displayName).tag($0) }
+            }
+            .controlSize(.small)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(isCurrentlyActive ? 0.06 : 0.025)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(isCurrentlyActive ? 0.32 : 0.11), lineWidth: 1))
+    }
 
     private func sectionHeader(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {

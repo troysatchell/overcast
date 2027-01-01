@@ -155,4 +155,50 @@ final class FlatpageCoreTests: XCTestCase {
         XCTAssertNotNil(library.makeFunction(name: "flatpage_art_fragment"))
         #endif
     }
+
+    func testDayNightSmoothTwilightInterpolation() {
+        let schedule = CircadianSchedule(
+            isEnabled: true,
+            mode: .automatic,
+            basis: .customHours,
+            dayStartHour: 7,
+            eveningStartHour: 18,
+            nightStartHour: 22,
+            transitionMinutes: 30,
+            enableLateNightStage: true
+        )
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        func makeTime(_ h: Int, _ m: Int) -> Date {
+            cal.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: h, minute: m))!
+        }
+
+        // Midday -> 0% night
+        let mid = schedule.blendFactors(at: makeTime(13, 0), calendar: cal)
+        XCTAssertEqual(mid.nightBlend, 0.0, accuracy: 0.001)
+
+        // Halfway through 30-min evening ramp (18:15) -> 50% night
+        let ramp = schedule.blendFactors(at: makeTime(18, 15), calendar: cal)
+        XCTAssertEqual(ramp.nightBlend, 0.5, accuracy: 0.02)
+
+        // Evening after ramp (19:30) -> 100% night shift, 0% late night
+        let eve = schedule.blendFactors(at: makeTime(19, 30), calendar: cal)
+        XCTAssertEqual(eve.nightBlend, 1.0, accuracy: 0.001)
+        XCTAssertEqual(eve.lateNightBlend, 0.0, accuracy: 0.001)
+
+        // Late night after ramp (23:00) -> 100% night + 100% late night
+        let late = schedule.blendFactors(at: makeTime(23, 0), calendar: cal)
+        XCTAssertEqual(late.nightBlend, 1.0, accuracy: 0.001)
+        XCTAssertEqual(late.lateNightBlend, 1.0, accuracy: 0.001)
+
+        // Interpolated optical config sits cleanly between day and night
+        let dayCfg = OpticalConfig.preset(.cartaDay)
+        let nightCfg = OpticalConfig.preset(.amber)
+        let blended = OpticalConfig.interpolate(from: dayCfg, to: nightCfg, t: 0.5)
+        XCTAssertLessThan(blended.warmthKelvin, dayCfg.warmthKelvin)
+        XCTAssertGreaterThan(blended.warmthKelvin, nightCfg.warmthKelvin)
+        XCTAssertLessThan(blended.whiteCap, dayCfg.whiteCap)
+        XCTAssertGreaterThan(blended.whiteCap, nightCfg.whiteCap)
+    }
 }

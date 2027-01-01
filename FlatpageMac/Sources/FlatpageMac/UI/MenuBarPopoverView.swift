@@ -21,6 +21,7 @@ public struct MenuBarPopoverView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 11) {
             headerSection
+            dayNightShiftBar
             if controller.displayManager.displays.count > 1 {
                 displayScopeStrip
             }
@@ -57,11 +58,6 @@ public struct MenuBarPopoverView: View {
                         .background(Color.primary.opacity(0.07))
                         .cornerRadius(4)
                 }
-                if controller.schedule.isEnabled {
-                    Text("Schedule · \(controller.schedule.currentPeriod().displayName)")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.secondary)
-                }
             }
 
             Spacer()
@@ -76,6 +72,55 @@ public struct MenuBarPopoverView: View {
             .toggleStyle(.switch)
             .labelsHidden()
         }
+    }
+
+    // MARK: - Daytime & Night Shift Bar (1-Click Day | Night | Auto)
+
+    private var dayNightShiftBar: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 2) {
+                dayNightPill(mode: .day, icon: "sun.max", label: "Day")
+                dayNightPill(mode: .night, icon: "moon.fill", label: "Night")
+                dayNightPill(mode: .automatic, icon: "sun.horizon", label: "Auto")
+            }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.primary.opacity(0.06)))
+
+            Spacer()
+
+            Button {
+                controller.openSettingsWindow(initialTab: .display)
+            } label: {
+                Text(controller.nightShiftStatusText)
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .help("Configure Daytime & Night Shift schedule (⌘⇧N toggles Day/Night)")
+        }
+    }
+
+    private func dayNightPill(mode: DayNightMode, icon: String, label: String) -> some View {
+        let selected = controller.schedule.mode == mode
+        return Button {
+            controller.setDayNightMode(mode)
+        } label: {
+            HStack(spacing: 3) {
+                Image(systemName: icon)
+                    .font(.system(size: 9.5))
+                Text(label)
+                    .font(.system(size: 10.5, weight: selected ? .semibold : .regular))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3.5)
+            .background(
+                RoundedRectangle(cornerRadius: 5)
+                    .fill(selected ? Color.primary : Color.clear)
+            )
+            .foregroundStyle(selected ? Color(nsColor: .windowBackgroundColor) : Color.primary)
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Per-Display Target Strip (All | Built-in | External 1 | External 2...)

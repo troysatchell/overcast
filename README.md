@@ -70,7 +70,7 @@ flowchart LR
 
 ### Display & Multi-Monitor Calibration
 - **Independent Per-Display Tuning:** Different panels have completely different native brightness, gamma, and color casts (e.g., Mini-LED MacBook XDR + VA/IPS external monitors). Click any display pill (`All`, `Built-in`, or each external monitor) right in the Menu Bar or in **Settings → Apps & Displays** to calibrate **Mode**, **White Cap**, **Black Floor**, **Saturation**, **Warmth**, **Software Brightness**, **Texture**, and **Desk Lamp** independently. Overrides persist by monitor hardware identity across unplugs and reboots.
-- **7 Optical & Circadian Presets:** `Paper` (Carta Day), `Warm` (Warm Paperback), `Colorsoft` (35% pastel e-ink for code/docs), `Sunset`, `Amber`, `Ember`, and `Deep Red` — plus offline NOAA sunrise/sunset or custom circadian scheduling.
+- **Daytime & Night Shift Profiles (Smooth Twilight Ramp):** Keep completely separate settings for **Daytime** (e.g., `Paper` or `Colorsoft`) and **Night Shift** (e.g., `Amber`, `Ember`, or `Deep Red` + optional Desk Lamp), with a 1-click **`Day | Night | Auto`** switcher in the menu bar (`⌘⇧N`), smooth 15–60 min sunrise/sunset twilight ramping across all connected monitors, and an optional late-night deepening stage.
 - **10 Procedural Paper & Fabric Textures + Dual Light/Dark Profiles:** *Classic Matte*, *Cotton Paper*, *Whisper Weave*, *Sunbaked Parchment*, *Saddle Linen*, *Painter's Press*, *Mulberry Veil*, *Vellum Mist*, *Monastic Felt*, and *Carbon Ledger* (fine hairline rules for code & spreadsheets), with independent Light and Dark mode settings.
 - **6 Desk Lamp Ambiances & Art Mode:** *Soft Candlelight*, *Midnight Oil*, *Nook Lantern*, *Gallery Spot*, *Golden Hour*, and *Quiet Aurora*; plus idle **Art Mode** that turns displays into framed museum pieces (5 styles, 22 procedural paintings + custom `~/Documents/Overcast/Gallery/`).
 - **App Rules & Quick Escape:** Auto-pause in color-critical apps (Figma, Photoshop, Lightroom, Final Cut, DaVinci Resolve, IINA, VLC) or switch to allowlist mode; 1-click **True-Color Peek** (`⌃⌥⌘⎋`), quick **Snooze** (5m/15m/30m/1h), and Pause on Battery.
@@ -106,6 +106,7 @@ open /Applications/Overcast.app
 | Shortcut | Action |
 | :--- | :--- |
 | `⌘⇧P` | Toggle Overcast paper display on / off |
+| `⌘⇧N` | Switch between **Daytime** & **Night Shift** profiles |
 | `⌃⌥⌘⎋` | **True-Color Peek** — instant bypass & return |
 | `⌘⇧H` | Switch between **Overcast Home** and **Desktop Lite** |
 | `⌘⇧A` | Launch **Art Mode** framed painting gallery |

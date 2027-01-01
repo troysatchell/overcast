@@ -12,6 +12,7 @@ public final class HotkeyAndBrightnessController {
         case launchArtMode = 4        // ⌘⇧A
         case brightnessDown = 5       // ⌃⌥⌘[
         case brightnessUp = 6         // ⌃⌥⌘]
+        case toggleDayNightShift = 7  // ⌘⇧N
     }
 
     public var onAction: ((HotkeyAction) -> Void)?
@@ -85,7 +86,8 @@ public final class HotkeyAndBrightnessController {
             (.togglePaperHome, UInt32(kVK_ANSI_H), UInt32(cmdKey | shiftKey)),
             (.launchArtMode, UInt32(kVK_ANSI_A), UInt32(cmdKey | shiftKey)),
             (.brightnessDown, UInt32(kVK_ANSI_LeftBracket), UInt32(controlKey | optionKey | cmdKey)),
-            (.brightnessUp, UInt32(kVK_ANSI_RightBracket), UInt32(controlKey | optionKey | cmdKey))
+            (.brightnessUp, UInt32(kVK_ANSI_RightBracket), UInt32(controlKey | optionKey | cmdKey)),
+            (.toggleDayNightShift, UInt32(kVK_ANSI_N), UInt32(cmdKey | shiftKey))
         ]
 
         for (action, keyCode, modifiers) in bindings {
