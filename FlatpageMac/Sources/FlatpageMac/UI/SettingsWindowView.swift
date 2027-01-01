@@ -489,21 +489,184 @@ public struct SettingsWindowView: View {
                 .padding(8)
             }
 
-            GroupBox("Connected Displays & Power") {
-                VStack(alignment: .leading, spacing: 8) {
+            GroupBox("Connected Displays — Independent Per-Monitor Calibration") {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Tune Brightness, White Cap, Black Floor, Saturation, Warmth, Texture, and Desk Lamp independently for each connected display. Overrides persist by monitor hardware identity across unplugs and reboots.")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+
                     ForEach(controller.displayManager.displays) { d in
-                        Toggle(isOn: Binding(
-                            get: { controller.isDisplayEnabled(d.id) },
-                            set: { _ in controller.toggleDisplay(d.id) }
-                        )) {
-                            Text("\(d.name) (\(d.resolutionText)\(d.isBuiltIn ? " · Built-in" : ""))")
-                        }
+                        displayCalibrationCard(for: d)
                     }
+
                     Divider()
                     Toggle("Automatically pause Overcast when running on battery", isOn: $controller.pauseOnBattery)
                 }
                 .padding(8)
             }
+        }
+    }
+
+    private func displayCalibrationCard(for d: DisplayDescriptor) -> some View {
+        let cfg = controller.effectiveConfig(for: d)
+        let isCustom = controller.hasCustomOverride(for: d.stableKey)
+        let enabled = controller.isDisplayEnabled(d)
+        let profile = cfg.activeTextureProfile(isDarkAppearance: controller.displayManager.isDarkAppearance)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Toggle(isOn: Binding(
+                    get: { enabled },
+                    set: { _ in controller.toggleDisplay(d) }
+                )) {
+                    HStack(spacing: 6) {
+                        Text(d.name)
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("\(d.resolutionText)\(d.isBuiltIn ? " · Built-in" : " · External")")
+                            .font(.system(size: 10.5, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                        Text(isCustom ? "Custom" : "Synced")
+                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(isCustom ? Color.primary : Color.secondary)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.primary.opacity(isCustom ? 0.12 : 0.05))
+                            .cornerRadius(4)
+                    }
+                }
+                .toggleStyle(.checkbox)
+
+                Spacer()
+
+                if isCustom {
+                    Button("Reset") {
+                        controller.resetDisplayOverride(forKey: d.stableKey)
+                    }
+                    .controlSize(.small)
+                }
+                Button("Copy to All") {
+                    controller.syncAllDisplays(to: d.stableKey)
+                }
+                .controlSize(.small)
+            }
+
+            if enabled {
+                HStack(spacing: 12) {
+                    Picker("Mode", selection: Binding(
+                        get: { cfg.presetID },
+                        set: { controller.selectPreset($0, forKey: d.stableKey, useSelectedScope: false) }
+                    )) {
+                        ForEach(PaperPresetID.shippedPresets) { Text($0.displayName).tag($0) }
+                        if cfg.presetID == .custom { Text("Custom").tag(PaperPresetID.custom) }
+                    }
+                    .frame(width: 155)
+                    .controlSize(.small)
+
+                    Picker("Texture", selection: Binding(
+                        get: { profile.texture },
+                        set: { controller.setTexture($0, forKey: d.stableKey, useSelectedScope: false) }
+                    )) {
+                        ForEach(PaperTextureKind.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .frame(width: 195)
+                    .controlSize(.small)
+
+                    Picker("Lamp", selection: Binding(
+                        get: { cfg.deskLamp },
+                        set: { lamp in
+                            controller.updateConfig(forKey: d.stableKey) {
+                                $0.deskLamp = lamp
+                                if lamp != .off && $0.deskLampIntensity < 0.1 { $0.deskLampIntensity = 0.45 }
+                            }
+                        }
+                    )) {
+                        ForEach(DeskLampStyle.allCases) { Text($0.displayName).tag($0) }
+                    }
+                    .frame(width: 170)
+                    .controlSize(.small)
+                }
+
+                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                    GridRow {
+                        compactDisplaySlider(
+                            label: "Brightness",
+                            valueText: "\(Int(round(cfg.softwareBrightness * 100)))%",
+                            value: Binding(
+                                get: { cfg.softwareBrightness },
+                                set: { val in controller.updateConfig(forKey: d.stableKey) { $0.softwareBrightness = val } }
+                            ),
+                            range: 0.15...1.0
+                        )
+                        compactDisplaySlider(
+                            label: "White Cap",
+                            valueText: "\(Int(round(cfg.whiteCap * 100)))%",
+                            value: Binding(
+                                get: { cfg.whiteCap },
+                                set: { val in controller.updateConfig(forKey: d.stableKey) { $0.whiteCap = val; $0.presetID = .custom } }
+                            ),
+                            range: 0.35...1.0
+                        )
+                    }
+                    GridRow {
+                        compactDisplaySlider(
+                            label: "Saturation",
+                            valueText: "\(Int(round(cfg.saturation * 100)))%",
+                            value: Binding(
+                                get: { cfg.saturation },
+                                set: { val in controller.updateConfig(forKey: d.stableKey) { $0.saturation = val; $0.presetID = .custom } }
+                            ),
+                            range: 0.0...1.0
+                        )
+                        compactDisplaySlider(
+                            label: "Warmth",
+                            valueText: cfg.redOnlyMode ? "Red" : "\(Int(cfg.warmthKelvin))K",
+                            value: Binding(
+                                get: { cfg.warmthKelvin },
+                                set: { val in controller.updateConfig(forKey: d.stableKey) { $0.warmthKelvin = val; $0.redOnlyMode = false; $0.presetID = .custom } }
+                            ),
+                            range: 1800...6500
+                        )
+                    }
+                    GridRow {
+                        compactDisplaySlider(
+                            label: "Black Floor",
+                            valueText: "\(Int(round(cfg.blackFloor * 100)))%",
+                            value: Binding(
+                                get: { cfg.blackFloor },
+                                set: { val in controller.updateConfig(forKey: d.stableKey) { $0.blackFloor = val; $0.presetID = .custom } }
+                            ),
+                            range: 0.0...0.14
+                        )
+                        compactDisplaySlider(
+                            label: "Grain",
+                            valueText: "\(Int(round(profile.opacity * 100)))%",
+                            value: Binding(
+                                get: { profile.opacity },
+                                set: { val in controller.setTextureOpacity(val, forKey: d.stableKey, useSelectedScope: false) }
+                            ),
+                            range: 0.0...0.35
+                        )
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.03)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.11), lineWidth: 1))
+    }
+
+    private func compactDisplaySlider(label: String, valueText: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+        HStack(spacing: 6) {
+            Text(label)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .frame(width: 66, alignment: .leading)
+            Slider(value: value, in: range)
+                .controlSize(.small)
+            Text(valueText)
+                .font(.system(size: 10.5, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .frame(width: 40, alignment: .trailing)
         }
     }
 

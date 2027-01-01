@@ -83,16 +83,15 @@ public final class GammaController {
         }
     }
 
-    /// Applies optical LUT across enabled displays, resets disabled displays to identity, and syncs flicker-free + dithering.
+    /// Applies an independent optical LUT per display, resets disabled displays to identity, and syncs flicker-free + dithering.
     public func apply(
-        config: OpticalConfig,
-        enabledDisplayIDs: Set<CGDirectDisplayID>,
+        configsByDisplay: [CGDirectDisplayID: OpticalConfig],
         allDisplayIDs: [CGDirectDisplayID],
         useHardwareGrayscale: Bool,
         flickerFreeEnabled: Bool,
         disableTemporalDithering: Bool
     ) {
-        if enabledDisplayIDs.isEmpty {
+        if configsByDisplay.isEmpty {
             restoreAll()
             return
         }
@@ -110,19 +109,25 @@ public final class GammaController {
             isDitherDisabled = disableTemporalDithering
         }
 
-        // 3. Optional hardware monochrome switch (default continuous desat is per-display CABackdropLayer)
-        let wantHWGray = useHardwareGrayscale && config.saturation < 0.02
+        // 3. Optional system hardware monochrome switch (only when ALL displays are enabled and at 0% saturation)
+        let allEnabledAndMono = !allDisplayIDs.isEmpty
+            && configsByDisplay.count == allDisplayIDs.count
+            && configsByDisplay.values.allSatisfy { $0.saturation < 0.02 }
+        let wantHWGray = useHardwareGrayscale && allEnabledAndMono
         if wantHWGray != isHardwareGrayscaleActive {
             Self.forceToGrayFn?(wantHWGray)
             isHardwareGrayscaleActive = wantHWGray
         }
 
-        // 4. Per-display 256-entry RGB Gamma LUT
-        let activeTable = GammaCurve.generate(config: config, size: 256)
+        // 4. Independent per-display 256-entry RGB Gamma LUT
         let identityTable = GammaTable.identity(size: 256)
-
         for displayID in allDisplayIDs {
-            let table = enabledDisplayIDs.contains(displayID) ? activeTable : identityTable
+            let table: GammaTable
+            if let displayConfig = configsByDisplay[displayID] {
+                table = GammaCurve.generate(config: displayConfig, size: 256)
+            } else {
+                table = identityTable
+            }
             CGSetDisplayTransferByTable(
                 displayID,
                 UInt32(table.size),

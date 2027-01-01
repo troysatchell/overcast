@@ -249,8 +249,7 @@ public final class OverlayWindowController {
     public init() {}
 
     public func sync(
-        config: OpticalConfig,
-        enabledDisplayIDs: Set<CGDirectDisplayID>,
+        configsByDisplay: [CGDirectDisplayID: OpticalConfig],
         isDarkAppearance: Bool,
         skipBackdropDesaturation: Bool
     ) {
@@ -263,14 +262,14 @@ public final class OverlayWindowController {
         }
 
         for (id, screen) in screensByID {
-            if enabledDisplayIDs.contains(id) {
+            if let displayConfig = configsByDisplay[id] {
                 let overlay = overlays[id] ?? {
                     let created = DisplayOverlay(screen: screen, displayID: id, device: metalDevice)
                     overlays[id] = created
                     return created
                 }()
                 overlay.updateOptics(
-                    config: config,
+                    config: displayConfig,
                     isDarkAppearance: isDarkAppearance,
                     screen: screen,
                     skipBackdropDesaturation: skipBackdropDesaturation

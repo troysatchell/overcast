@@ -1,6 +1,6 @@
 # Overcast
 
-Free, 100% local, zero-telemetry macOS + iPhone paper display suite combining **Kindle-grade E-Ink optics**, **10 procedural Metal paper & fabric textures**, **Desk Lamp lighting**, **Art Mode framed idle gallery**, **Flicker-Free software dimming & temporal dithering disable**, **Focus & Keychain-locked Limits**, and a switchable **Overcast Home** desktop shell with built-in **Books (EPUB/PDF/MD)**, **Markdown Writer**, **Ink Notebook**, and **Calm Browser**.
+Free, 100% local, zero-telemetry macOS + iPhone paper display suite combining **Kindle-grade E-Ink optics**, **independent per-display multi-monitor calibration** (Brightness, White Cap, Black Floor, Saturation, Warmth, Texture, and Desk Lamp per screen), **10 procedural Metal paper & fabric textures**, **Desk Lamp lighting**, **Art Mode framed idle gallery**, **Flicker-Free software dimming & temporal dithering disable**, **Focus & Keychain-locked Limits**, and a switchable **Overcast Home** desktop shell with built-in **Books (EPUB/PDF/MD)**, **Markdown Writer**, **Ink Notebook**, and **Calm Browser**.
 
 ## Build & Install (macOS)
 

@@ -6,12 +6,14 @@ import Foundation
 import ServiceManagement
 import SwiftUI
 
-/// Central coordinator uniting all optical, flicker-free, circadian, Art Mode, Focus/Limits, and Paper Home subsystems.
+/// Central coordinator uniting all optical, per-display override, flicker-free, circadian, Art Mode, Focus/Limits, and Paper Home subsystems.
 @MainActor
 public final class FlatpageController: ObservableObject {
     private struct PersistedSettings: Codable {
         var isEnabled: Bool
         var config: OpticalConfig
+        var displayOverrides: [String: OpticalConfig]?
+        var disabledDisplayKeys: [String]?
         var schedule: CircadianSchedule
         var useHardwareGrayscale: Bool
         var flickerFreeEnabled: Bool
@@ -35,13 +37,18 @@ public final class FlatpageController: ObservableObject {
     @Published public var config: OpticalConfig = OpticalConfig.preset(.cartaDay) { didSet { persistAndApply() } }
     @Published public var schedule: CircadianSchedule = CircadianSchedule() { didSet { evaluateScheduleIfNeeded(); persistAndApply() } }
 
+    // Per-display independent calibration overrides (keyed by stable monitor UUID / vendor-model-serial)
+    @Published public var displayOverrides: [String: OpticalConfig] = [:] { didSet { persistAndApply() } }
+    @Published public var disabledDisplayKeys: Set<String> = [] { didSet { persistAndApply() } }
+    /// `nil` = editing All Displays globally; non-nil = editing that specific display's `stableKey`.
+    @Published public var selectedDisplayScope: String? = nil
+
     // Hardware & power options
     @Published public var useHardwareGrayscale: Bool = false { didSet { persistAndApply() } }
     @Published public var flickerFreeEnabled: Bool = false { didSet { persistAndApply() } }
     @Published public var flickerFreeOnBattery: Bool = false { didSet { persistAndApply() } }
     @Published public var disableTemporalDithering: Bool = false { didSet { persistAndApply() } }
     @Published public var pauseOnBattery: Bool = false { didSet { persistAndApply() } }
-    @Published public var disabledDisplayIDs: Set<CGDirectDisplayID> = [] { didSet { persistAndApply() } }
     @Published public var launchAtLogin: Bool = false
 
     // Paper Home shell state
@@ -87,56 +94,109 @@ public final class FlatpageController: ObservableObject {
         snoozeTimer?.invalidate()
     }
 
+    // MARK: - Per-Display Optical Configuration Helpers
+
+    public var selectedDisplayDescriptor: DisplayDescriptor? {
+        guard let key = selectedDisplayScope else { return nil }
+        return displayManager.displays.first { $0.stableKey == key }
+    }
+
+    public func effectiveConfig(for display: DisplayDescriptor) -> OpticalConfig {
+        displayOverrides[display.stableKey] ?? config
+    }
+
+    public func effectiveConfig(forKey key: String?) -> OpticalConfig {
+        guard let key else { return config }
+        return displayOverrides[key] ?? config
+    }
+
+    public func hasCustomOverride(for key: String) -> Bool {
+        displayOverrides[key] != nil
+    }
+
+    /// Reads or writes the optical config for the currently selected scope (`All Displays` or one specific monitor).
+    public var activeEditingConfig: OpticalConfig {
+        get { effectiveConfig(forKey: selectedDisplayScope) }
+        set { setConfig(newValue, forKey: selectedDisplayScope) }
+    }
+
+    public func setConfig(_ newConfig: OpticalConfig, forKey key: String?) {
+        if let key {
+            displayOverrides[key] = newConfig
+        } else {
+            config = newConfig
+        }
+    }
+
+    public func updateConfig(forKey key: String?, _ mutate: (inout OpticalConfig) -> Void) {
+        var next = effectiveConfig(forKey: key)
+        mutate(&next)
+        setConfig(next, forKey: key)
+    }
+
+    public func resetDisplayOverride(forKey key: String) {
+        displayOverrides.removeValue(forKey: key)
+        HotkeyAndBrightnessController.performHapticClick()
+    }
+
+    public func syncAllDisplays(to sourceKey: String? = nil) {
+        let target = effectiveConfig(forKey: sourceKey ?? selectedDisplayScope)
+        config = target
+        displayOverrides.removeAll()
+        HotkeyAndBrightnessController.performHapticClick()
+    }
+
+    public func isDisplayEnabled(_ display: DisplayDescriptor) -> Bool {
+        !disabledDisplayKeys.contains(display.stableKey)
+    }
+
+    public func toggleDisplay(_ display: DisplayDescriptor) {
+        if disabledDisplayKeys.contains(display.stableKey) {
+            disabledDisplayKeys.remove(display.stableKey)
+        } else {
+            disabledDisplayKeys.insert(display.stableKey)
+        }
+    }
+
     // MARK: - Presets & Optical Actions
 
-    public func selectPreset(_ presetID: PaperPresetID) {
-        let currentBrightness = config.softwareBrightness
-        let currentLamp = config.deskLamp
-        let currentLampIntensity = config.deskLampIntensity
+    public func selectPreset(_ presetID: PaperPresetID, forKey targetKey: String? = nil, useSelectedScope: Bool = true) {
+        let key = useSelectedScope ? (targetKey ?? selectedDisplayScope) : targetKey
+        let current = effectiveConfig(forKey: key)
         var next = OpticalConfig.preset(presetID)
-        next.softwareBrightness = currentBrightness
-        next.deskLamp = currentLamp
-        next.deskLampIntensity = currentLampIntensity
-        config = next
+        next.softwareBrightness = current.softwareBrightness
+        next.deskLamp = current.deskLamp
+        next.deskLampIntensity = current.deskLampIntensity
+        setConfig(next, forKey: key)
         if !isEnabled { isEnabled = true }
         HotkeyAndBrightnessController.performHapticClick()
     }
 
-    public func setTexture(_ texture: PaperTextureKind, forDarkMode: Bool? = nil) {
+    public func setTexture(_ texture: PaperTextureKind, forDarkMode: Bool? = nil, forKey key: String? = nil, useSelectedScope: Bool = true) {
+        let resolvedKey = useSelectedScope ? (key ?? selectedDisplayScope) : key
         let isDark = forDarkMode ?? displayManager.isDarkAppearance
-        var next = config
-        if isDark && next.adaptTextureToAppearance {
-            next.darkProfile.texture = texture
-            if next.darkProfile.opacity < 0.02 { next.darkProfile.opacity = 0.08 }
-        } else {
-            next.lightProfile.texture = texture
-            if next.lightProfile.opacity < 0.02 { next.lightProfile.opacity = 0.06 }
+        updateConfig(forKey: resolvedKey) { next in
+            if isDark && next.adaptTextureToAppearance {
+                next.darkProfile.texture = texture
+                if next.darkProfile.opacity < 0.02 { next.darkProfile.opacity = 0.08 }
+            } else {
+                next.lightProfile.texture = texture
+                if next.lightProfile.opacity < 0.02 { next.lightProfile.opacity = 0.06 }
+            }
         }
-        config = next
         HotkeyAndBrightnessController.performHapticClick()
     }
 
-    public func setTextureOpacity(_ opacity: Double, forDarkMode: Bool? = nil) {
+    public func setTextureOpacity(_ opacity: Double, forDarkMode: Bool? = nil, forKey key: String? = nil, useSelectedScope: Bool = true) {
+        let resolvedKey = useSelectedScope ? (key ?? selectedDisplayScope) : key
         let isDark = forDarkMode ?? displayManager.isDarkAppearance
-        var next = config
-        if isDark && next.adaptTextureToAppearance {
-            next.darkProfile.opacity = AppearanceTextureProfile.clampOpacity(opacity)
-        } else {
-            next.lightProfile.opacity = AppearanceTextureProfile.clampOpacity(opacity)
+        updateConfig(forKey: resolvedKey) { next in
+            if isDark && next.adaptTextureToAppearance {
+                next.darkProfile.opacity = AppearanceTextureProfile.clampOpacity(opacity)
+            } else {
+                next.lightProfile.opacity = AppearanceTextureProfile.clampOpacity(opacity)
+            }
         }
-        config = next
-    }
-
-    public func toggleDisplay(_ id: CGDirectDisplayID) {
-        if disabledDisplayIDs.contains(id) {
-            disabledDisplayIDs.remove(id)
-        } else {
-            disabledDisplayIDs.insert(id)
-        }
-    }
-
-    public func isDisplayEnabled(_ id: CGDirectDisplayID) -> Bool {
-        !disabledDisplayIDs.contains(id)
     }
 
     public func toggleMaster() {
@@ -155,7 +215,7 @@ public final class FlatpageController: ObservableObject {
         isTrueColorPeek.toggle()
         HotkeyAndBrightnessController.performHapticClick()
         hotkeyController.showHUD(
-            icon: isTrueColorPeek ? "eye" : "doc.plaintext",
+            icon: isTrueColorPeek ? "eye" : "cloud.fill",
             title: isTrueColorPeek ? "True Color Peek" : "Paper Restored",
             subtitle: "⌃⌥⌘⎋ to switch back"
         )
@@ -179,18 +239,33 @@ public final class FlatpageController: ObservableObject {
     }
 
     public func stepSoftwareBrightness(delta: Double) {
-        var next = config
-        next.softwareBrightness = min(max(next.softwareBrightness + delta, 0.15), 1.0)
-        config = next
+        if let key = selectedDisplayScope {
+            updateConfig(forKey: key) { next in
+                next.softwareBrightness = min(max(next.softwareBrightness + delta, 0.15), 1.0)
+            }
+        } else {
+            var nextGlobal = config
+            nextGlobal.softwareBrightness = min(max(nextGlobal.softwareBrightness + delta, 0.15), 1.0)
+            config = nextGlobal
+            // Also nudge any per-display overrides so global hotkey dims all screens smoothly together
+            for k in Array(displayOverrides.keys) {
+                if var ov = displayOverrides[k] {
+                    ov.softwareBrightness = min(max(ov.softwareBrightness + delta, 0.15), 1.0)
+                    displayOverrides[k] = ov
+                }
+            }
+        }
         if !flickerFreeEnabled {
             flickerFreeEnabled = true
         }
-        let pct = Int(round(config.softwareBrightness * 100))
+        let targetBrightness = activeEditingConfig.softwareBrightness
+        let pct = Int(round(targetBrightness * 100))
+        let scopeName = selectedDisplayDescriptor?.shortName ?? "All Displays"
         hotkeyController.showHUD(
             icon: "sun.min",
             title: "Brightness \(pct)%",
-            subtitle: flickerFreeEnabled ? "Flicker-Free Software Dimming" : "Software Dimming",
-            progress: config.softwareBrightness
+            subtitle: "\(scopeName) · Software Dimming",
+            progress: targetBrightness
         )
     }
 
@@ -228,7 +303,7 @@ public final class FlatpageController: ObservableObject {
             return
         }
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 780, height: 580),
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 600),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
@@ -272,10 +347,15 @@ public final class FlatpageController: ObservableObject {
         if isSnoozedNow { return "Snoozed" }
         if pauseOnBattery && displayManager.isOnBattery { return "Paused on Battery" }
         if appRuleMonitor.isPausedByAppRule { return "Paused for \(appRuleMonitor.frontmostAppName)" }
-        return config.presetID.displayName
+        return activeEditingConfig.presetID.displayName
     }
 
     public func applyCurrentState() {
+        // If selected display was unplugged, smoothly return scope to All Displays
+        if let scope = selectedDisplayScope, !displayManager.displays.contains(where: { $0.stableKey == scope }) {
+            selectedDisplayScope = nil
+        }
+
         let pausedByBattery = pauseOnBattery && displayManager.isOnBattery
         let effectivelyActive = isEnabled && !isTrueColorPeek && !isSnoozedNow && !pausedByBattery && !appRuleMonitor.isPausedByAppRule
 
@@ -286,12 +366,18 @@ public final class FlatpageController: ObservableObject {
         }
 
         let allIDs = displayManager.displays.map(\.id)
-        let enabledIDs = Set(allIDs.filter { !disabledDisplayIDs.contains($0) })
+        var configsByDisplay: [CGDirectDisplayID: OpticalConfig] = [:]
+        for d in displayManager.displays where isDisplayEnabled(d) {
+            configsByDisplay[d.id] = effectiveConfig(for: d)
+        }
+
         let flickerHardware = flickerFreeEnabled && (!displayManager.isOnBattery || flickerFreeOnBattery)
+        let allEnabledAndMono = !allIDs.isEmpty
+            && configsByDisplay.count == allIDs.count
+            && configsByDisplay.values.allSatisfy { $0.saturation < 0.02 }
 
         gammaController.apply(
-            config: config,
-            enabledDisplayIDs: enabledIDs,
+            configsByDisplay: configsByDisplay,
             allDisplayIDs: allIDs,
             useHardwareGrayscale: useHardwareGrayscale,
             flickerFreeEnabled: flickerHardware,
@@ -299,10 +385,9 @@ public final class FlatpageController: ObservableObject {
         )
 
         overlayController.sync(
-            config: config,
-            enabledDisplayIDs: enabledIDs,
+            configsByDisplay: configsByDisplay,
             isDarkAppearance: displayManager.isDarkAppearance,
-            skipBackdropDesaturation: useHardwareGrayscale && config.saturation < 0.02
+            skipBackdropDesaturation: useHardwareGrayscale && allEnabledAndMono
         )
     }
 
@@ -354,7 +439,6 @@ public final class FlatpageController: ObservableObject {
             }
         }
 
-        // Forward nested ObservableObject changes so MenuBarExtra updates smoothly
         displayManager.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
         appRuleMonitor.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send(); self?.saveSettings() }.store(in: &cancellables)
         artModeController.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send(); self?.saveSettings() }.store(in: &cancellables)
@@ -373,7 +457,7 @@ public final class FlatpageController: ObservableObject {
         guard schedule.isEnabled else { return }
         let targetPreset = schedule.activePreset()
         if config.presetID != targetPreset {
-            selectPreset(targetPreset)
+            selectPreset(targetPreset, forKey: nil, useSelectedScope: false)
         }
     }
 
@@ -387,13 +471,15 @@ public final class FlatpageController: ObservableObject {
         let blob = PersistedSettings(
             isEnabled: isEnabled,
             config: config,
+            displayOverrides: displayOverrides,
+            disabledDisplayKeys: Array(disabledDisplayKeys),
             schedule: schedule,
             useHardwareGrayscale: useHardwareGrayscale,
             flickerFreeEnabled: flickerFreeEnabled,
             flickerFreeOnBattery: flickerFreeOnBattery,
             disableTemporalDithering: disableTemporalDithering,
             pauseOnBattery: pauseOnBattery,
-            disabledDisplayIDs: Array(disabledDisplayIDs),
+            disabledDisplayIDs: [],
             appRuleMode: appRuleMonitor.mode,
             excludedApps: appRuleMonitor.excludedApps,
             allowedApps: appRuleMonitor.allowedApps,
@@ -414,13 +500,14 @@ public final class FlatpageController: ObservableObject {
         }
         isEnabled = blob.isEnabled
         config = blob.config
+        displayOverrides = blob.displayOverrides ?? [:]
+        disabledDisplayKeys = Set(blob.disabledDisplayKeys ?? [])
         schedule = blob.schedule
         useHardwareGrayscale = blob.useHardwareGrayscale
         flickerFreeEnabled = blob.flickerFreeEnabled
         flickerFreeOnBattery = blob.flickerFreeOnBattery
         disableTemporalDithering = blob.disableTemporalDithering
         pauseOnBattery = blob.pauseOnBattery
-        disabledDisplayIDs = Set(blob.disabledDisplayIDs)
         appRuleMonitor.mode = blob.appRuleMode
         appRuleMonitor.excludedApps = blob.excludedApps
         appRuleMonitor.allowedApps = blob.allowedApps

@@ -2,7 +2,7 @@ import AppKit
 import FlatpageCore
 import SwiftUI
 
-/// Compact, calm monochrome MenuBarExtra popover (~332pt wide).
+/// Compact, calm monochrome MenuBarExtra popover (~344pt wide) with full independent per-display tuning.
 public struct MenuBarPopoverView: View {
     @ObservedObject var controller: FlatpageController
 
@@ -10,13 +10,20 @@ public struct MenuBarPopoverView: View {
         self.controller = controller
     }
 
+    private var editingConfig: OpticalConfig {
+        controller.activeEditingConfig
+    }
+
     private var activeProfile: AppearanceTextureProfile {
-        controller.config.activeTextureProfile(isDarkAppearance: controller.displayManager.isDarkAppearance)
+        editingConfig.activeTextureProfile(isDarkAppearance: controller.displayManager.isDarkAppearance)
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 11) {
             headerSection
+            if controller.displayManager.displays.count > 1 {
+                displayScopeStrip
+            }
             Divider()
             presetsSection
             Divider()
@@ -31,7 +38,7 @@ public struct MenuBarPopoverView: View {
             footerSection
         }
         .padding(14)
-        .frame(width: 336)
+        .frame(width: 348)
     }
 
     // MARK: - Header
@@ -71,13 +78,111 @@ public struct MenuBarPopoverView: View {
         }
     }
 
+    // MARK: - Per-Display Target Strip (All | Built-in | External 1 | External 2...)
+
+    private var displayScopeStrip: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 5) {
+                    scopePill(title: "All", isSelected: controller.selectedDisplayScope == nil, hasOverride: false, isDisabled: false) {
+                        controller.selectedDisplayScope = nil
+                        HotkeyAndBrightnessController.performHapticClick()
+                    }
+                    ForEach(controller.displayManager.displays) { d in
+                        scopePill(
+                            title: d.shortName,
+                            isSelected: controller.selectedDisplayScope == d.stableKey,
+                            hasOverride: controller.hasCustomOverride(for: d.stableKey),
+                            isDisabled: !controller.isDisplayEnabled(d)
+                        ) {
+                            controller.selectedDisplayScope = d.stableKey
+                            HotkeyAndBrightnessController.performHapticClick()
+                        }
+                    }
+                }
+            }
+
+            if let selected = controller.selectedDisplayDescriptor {
+                HStack(spacing: 8) {
+                    Toggle(isOn: Binding(
+                        get: { controller.isDisplayEnabled(selected) },
+                        set: { _ in controller.toggleDisplay(selected) }
+                    )) {
+                        Text("\(selected.name) · \(selected.resolutionText)")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
+
+                    Spacer()
+
+                    if controller.hasCustomOverride(for: selected.stableKey) {
+                        Button("Reset") {
+                            controller.resetDisplayOverride(forKey: selected.stableKey)
+                        }
+                        .font(.system(size: 10.5))
+                        .buttonStyle(.link)
+                    }
+
+                    Button("Sync All") {
+                        controller.syncAllDisplays(to: selected.stableKey)
+                    }
+                    .font(.system(size: 10.5))
+                    .buttonStyle(.link)
+                }
+            } else if !controller.displayOverrides.isEmpty {
+                HStack {
+                    Text("\(controller.displayOverrides.count) display(s) have custom overrides")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Sync All") {
+                        controller.syncAllDisplays(to: nil)
+                    }
+                    .font(.system(size: 10.5))
+                    .buttonStyle(.link)
+                }
+            }
+        }
+    }
+
+    private func scopePill(title: String, isSelected: Bool, hasOverride: Bool, isDisabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if isDisabled {
+                    Image(systemName: "eye.slash")
+                        .font(.system(size: 9))
+                }
+                Text(title)
+                    .font(.system(size: 10.5, weight: isSelected ? .semibold : .regular))
+                    .lineLimit(1)
+                if hasOverride {
+                    Circle()
+                        .fill(isSelected ? Color(nsColor: .windowBackgroundColor) : Color.primary)
+                        .frame(width: 4, height: 4)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? Color.primary : Color.primary.opacity(0.06))
+            )
+            .foregroundStyle(isSelected ? Color(nsColor: .windowBackgroundColor) : (isDisabled ? Color.secondary : Color.primary))
+            .opacity(isDisabled && !isSelected ? 0.65 : 1.0)
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - 7 Presets (Paper, Warm, Colorsoft, Sunset, Amber, Ember, Red)
 
     private var presetsSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
                 ForEach(PaperPresetID.shippedPresets) { preset in
-                    let selected = controller.isEnabled && controller.config.presetID == preset
+                    let selected = controller.isEnabled && editingConfig.presetID == preset
                     Button {
                         controller.selectPreset(preset)
                     } label: {
@@ -113,20 +218,20 @@ public struct MenuBarPopoverView: View {
         }
     }
 
-    // MARK: - Core Optical Sliders
+    // MARK: - Core Optical Sliders (Bound to Selected Display or All Displays)
 
     private var opticalSlidersSection: some View {
         VStack(spacing: 8) {
             sliderRow(
                 label: "White Cap",
-                valueText: "\(Int(round(controller.config.whiteCap * 100)))%",
+                valueText: "\(Int(round(editingConfig.whiteCap * 100)))%",
                 value: Binding(
-                    get: { controller.config.whiteCap },
-                    set: {
-                        var next = controller.config
-                        next.whiteCap = $0
-                        next.presetID = .custom
-                        controller.config = next
+                    get: { editingConfig.whiteCap },
+                    set: { val in
+                        controller.updateConfig(forKey: controller.selectedDisplayScope) {
+                            $0.whiteCap = val
+                            $0.presetID = .custom
+                        }
                     }
                 ),
                 range: 0.35...1.0
@@ -134,14 +239,14 @@ public struct MenuBarPopoverView: View {
 
             sliderRow(
                 label: "Black Floor",
-                valueText: "\(Int(round(controller.config.blackFloor * 100)))%",
+                valueText: "\(Int(round(editingConfig.blackFloor * 100)))%",
                 value: Binding(
-                    get: { controller.config.blackFloor },
-                    set: {
-                        var next = controller.config
-                        next.blackFloor = $0
-                        next.presetID = .custom
-                        controller.config = next
+                    get: { editingConfig.blackFloor },
+                    set: { val in
+                        controller.updateConfig(forKey: controller.selectedDisplayScope) {
+                            $0.blackFloor = val
+                            $0.presetID = .custom
+                        }
                     }
                 ),
                 range: 0.0...0.14
@@ -149,14 +254,14 @@ public struct MenuBarPopoverView: View {
 
             sliderRow(
                 label: "Saturation",
-                valueText: "\(Int(round(controller.config.saturation * 100)))%",
+                valueText: "\(Int(round(editingConfig.saturation * 100)))%",
                 value: Binding(
-                    get: { controller.config.saturation },
-                    set: {
-                        var next = controller.config
-                        next.saturation = $0
-                        next.presetID = .custom
-                        controller.config = next
+                    get: { editingConfig.saturation },
+                    set: { val in
+                        controller.updateConfig(forKey: controller.selectedDisplayScope) {
+                            $0.saturation = val
+                            $0.presetID = .custom
+                        }
                     }
                 ),
                 range: 0.0...1.0
@@ -164,15 +269,15 @@ public struct MenuBarPopoverView: View {
 
             sliderRow(
                 label: "Warmth",
-                valueText: controller.config.redOnlyMode ? "Red" : "\(Int(controller.config.warmthKelvin))K",
+                valueText: editingConfig.redOnlyMode ? "Red" : "\(Int(editingConfig.warmthKelvin))K",
                 value: Binding(
-                    get: { controller.config.warmthKelvin },
-                    set: {
-                        var next = controller.config
-                        next.warmthKelvin = $0
-                        next.redOnlyMode = false
-                        next.presetID = .custom
-                        controller.config = next
+                    get: { editingConfig.warmthKelvin },
+                    set: { val in
+                        controller.updateConfig(forKey: controller.selectedDisplayScope) {
+                            $0.warmthKelvin = val
+                            $0.redOnlyMode = false
+                            $0.presetID = .custom
+                        }
                     }
                 ),
                 range: 1800...6500
@@ -196,18 +301,18 @@ public struct MenuBarPopoverView: View {
 
                 Slider(
                     value: Binding(
-                        get: { controller.config.softwareBrightness },
-                        set: {
-                            var next = controller.config
-                            next.softwareBrightness = $0
-                            controller.config = next
+                        get: { editingConfig.softwareBrightness },
+                        set: { val in
+                            controller.updateConfig(forKey: controller.selectedDisplayScope) {
+                                $0.softwareBrightness = val
+                            }
                         }
                     ),
                     in: 0.15...1.0
                 )
                 .controlSize(.small)
 
-                Text("\(Int(round(controller.config.softwareBrightness * 100)))%")
+                Text("\(Int(round(editingConfig.softwareBrightness * 100)))%")
                     .font(.system(size: 10.5, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .frame(width: 38, alignment: .trailing)
@@ -223,7 +328,7 @@ public struct MenuBarPopoverView: View {
                 Text("Texture")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
-                if controller.config.adaptTextureToAppearance {
+                if editingConfig.adaptTextureToAppearance {
                     Text(controller.displayManager.isDarkAppearance ? "Dark" : "Light")
                         .font(.system(size: 9.5, design: .monospaced))
                         .foregroundStyle(.secondary)
@@ -242,7 +347,7 @@ public struct MenuBarPopoverView: View {
                 }
                 .pickerStyle(.menu)
                 .controlSize(.small)
-                .frame(width: 158)
+                .frame(width: 160)
             }
 
             sliderRow(
@@ -261,12 +366,12 @@ public struct MenuBarPopoverView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Picker("", selection: Binding(
-                    get: { controller.config.deskLamp },
-                    set: {
-                        var next = controller.config
-                        next.deskLamp = $0
-                        if $0 != .off && next.deskLampIntensity < 0.1 { next.deskLampIntensity = 0.45 }
-                        controller.config = next
+                    get: { editingConfig.deskLamp },
+                    set: { lamp in
+                        controller.updateConfig(forKey: controller.selectedDisplayScope) {
+                            $0.deskLamp = lamp
+                            if lamp != .off && $0.deskLampIntensity < 0.1 { $0.deskLampIntensity = 0.45 }
+                        }
                     }
                 )) {
                     ForEach(DeskLampStyle.allCases) { lamp in
@@ -275,19 +380,19 @@ public struct MenuBarPopoverView: View {
                 }
                 .pickerStyle(.menu)
                 .controlSize(.small)
-                .frame(width: 158)
+                .frame(width: 160)
             }
 
-            if controller.config.deskLamp != .off {
+            if editingConfig.deskLamp != .off {
                 sliderRow(
                     label: "Lamp Glow",
-                    valueText: "\(Int(round(controller.config.deskLampIntensity * 100)))%",
+                    valueText: "\(Int(round(editingConfig.deskLampIntensity * 100)))%",
                     value: Binding(
-                        get: { controller.config.deskLampIntensity },
-                        set: {
-                            var next = controller.config
-                            next.deskLampIntensity = $0
-                            controller.config = next
+                        get: { editingConfig.deskLampIntensity },
+                        set: { val in
+                            controller.updateConfig(forKey: controller.selectedDisplayScope) {
+                                $0.deskLampIntensity = val
+                            }
                         }
                     ),
                     range: 0.0...1.0
@@ -351,26 +456,55 @@ public struct MenuBarPopoverView: View {
         VStack(alignment: .leading, spacing: 7) {
             if !controller.displayManager.displays.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("DISPLAYS")
-                        .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                    ForEach(controller.displayManager.displays) { d in
-                        Toggle(isOn: Binding(
-                            get: { controller.isDisplayEnabled(d.id) },
-                            set: { _ in controller.toggleDisplay(d.id) }
-                        )) {
-                            HStack {
-                                Text(d.name)
-                                    .font(.system(size: 11.5))
-                                    .lineLimit(1)
-                                Spacer()
-                                Text(d.resolutionText)
-                                    .font(.system(size: 10, design: .monospaced))
-                                    .foregroundStyle(.secondary)
-                            }
+                    HStack {
+                        Text("DISPLAYS")
+                            .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Tune All…") {
+                            controller.openSettingsWindow(initialTab: .apps)
                         }
-                        .toggleStyle(.checkbox)
-                        .controlSize(.small)
+                        .font(.system(size: 10))
+                        .buttonStyle(.link)
+                    }
+                    ForEach(controller.displayManager.displays) { d in
+                        let cfg = controller.effectiveConfig(for: d)
+                        HStack(spacing: 6) {
+                            Toggle(isOn: Binding(
+                                get: { controller.isDisplayEnabled(d) },
+                                set: { _ in controller.toggleDisplay(d) }
+                            )) {
+                                HStack(spacing: 5) {
+                                    Text(d.name)
+                                        .font(.system(size: 11.5))
+                                        .lineLimit(1)
+                                    if controller.hasCustomOverride(for: d.stableKey) {
+                                        Text("\(Int(round(cfg.softwareBrightness * 100)))%")
+                                            .font(.system(size: 9.5, design: .monospaced))
+                                            .foregroundStyle(.secondary)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(Color.primary.opacity(0.07))
+                                            .cornerRadius(3)
+                                    }
+                                }
+                            }
+                            .toggleStyle(.checkbox)
+                            .controlSize(.small)
+
+                            Spacer()
+
+                            Button {
+                                controller.selectedDisplayScope = (controller.selectedDisplayScope == d.stableKey) ? nil : d.stableKey
+                                HotkeyAndBrightnessController.performHapticClick()
+                            } label: {
+                                Image(systemName: controller.selectedDisplayScope == d.stableKey ? "slider.horizontal.3" : "slider.horizontal.below.rectangle")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(controller.selectedDisplayScope == d.stableKey ? Color.primary : Color.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Adjust \(d.name) independently")
+                        }
                     }
                 }
             }
