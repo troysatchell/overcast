@@ -7,7 +7,7 @@ public struct IOSSettingsAndShortcutsView: View {
     @State private var copiedRecipe = false
 
     private let shortcutRecipe = """
-    Flatpage System Paper Mode (iPhone Automation):
+    Overcast System Paper Mode (iPhone Automation):
     1. Open Apple Shortcuts → Automation → + → App
     2. Choose Kindle, X, Substack, Safari, Mail → "Is Opened" → Run Immediately
     3. Actions:
@@ -66,10 +66,10 @@ public struct IOSSettingsAndShortcutsView: View {
                 }
 
                 Section("Safari Web Extension (Any Website)") {
-                    Text("Flatpage bundles a Safari Web Extension so every website in iOS Safari gets Paper, Colorsoft, Amber, Ember, and Red modes + SVG paper grain.")
+                    Text("Overcast bundles a Safari Web Extension so every website in iOS Safari gets Paper, Colorsoft, Amber, Ember, and Red modes + SVG paper grain.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Text("Enable in iOS Settings → Apps → Safari → Extensions → Flatpage → Allow on All Websites.")
+                    Text("Enable in iOS Settings → Apps → Safari → Extensions → Overcast → Allow on All Websites.")
                         .font(.footnote)
                 }
 

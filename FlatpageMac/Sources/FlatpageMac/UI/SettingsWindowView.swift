@@ -500,7 +500,7 @@ public struct SettingsWindowView: View {
                         }
                     }
                     Divider()
-                    Toggle("Automatically pause Flatpage when running on battery", isOn: $controller.pauseOnBattery)
+                    Toggle("Automatically pause Overcast when running on battery", isOn: $controller.pauseOnBattery)
                 }
                 .padding(8)
             }
@@ -596,7 +596,7 @@ public struct SettingsWindowView: View {
 
             GroupBox("Global Keyboard Shortcuts") {
                 VStack(alignment: .leading, spacing: 6) {
-                    shortcutRow("⌘⇧P", "Toggle Flatpage paper display on / off")
+                    shortcutRow("⌘⇧P", "Toggle Overcast paper display on / off")
                     shortcutRow("⌃⌥⌘⎋", "Quick True-Color Peek (instant bypass & return)")
                     shortcutRow("⌘⇧H", "Toggle Paper Home Mode (Paper Computer <-> Desktop Lite)")
                     shortcutRow("⌘⇧A", "Launch Art Mode framed gallery")
@@ -613,12 +613,12 @@ public struct SettingsWindowView: View {
 
             GroupBox("Startup & Files") {
                 VStack(alignment: .leading, spacing: 10) {
-                    Toggle("Launch Flatpage at login", isOn: Binding(
+                    Toggle("Launch Overcast at login", isOn: Binding(
                         get: { controller.launchAtLogin },
                         set: { controller.setLaunchAtLogin($0) }
                     ))
                     HStack {
-                        Button("Open ~/Documents/Flatpage in Finder") {
+                        Button("Open ~/Documents/Overcast in Finder") {
                             NSWorkspace.shared.open(controller.libraryStore.rootDir)
                         }
                         Spacer()
@@ -634,10 +634,10 @@ public struct SettingsWindowView: View {
 
             GroupBox("iPhone Companion & Safari Extension") {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Flatpage shares its optical presets and Metal shaders with FlatpageiOS and FlatpageSafariExtension (for both iOS Safari and macOS Safari) in this repository.")
+                    Text("Overcast shares its optical presets and Metal shaders with the Overcast iPhone app and Safari extension (for both iOS Safari and macOS Safari) in this repository.")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
-                    Text("Open FlatpageiOS/FlatpageiOS.xcodeproj in Xcode to deploy the native EPUB/PDF/Markdown reader, Safari paper filter extension, and iOS Shortcuts Reduce White Point pack directly to your iPhone.")
+                    Text("Open FlatpageiOS/OvercastiOS.xcodeproj in Xcode to deploy the native EPUB/PDF/Markdown reader, Safari paper filter extension, and iOS Shortcuts Reduce White Point pack directly to your iPhone.")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                 }

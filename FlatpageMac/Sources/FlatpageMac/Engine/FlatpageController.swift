@@ -67,7 +67,7 @@ public final class FlatpageController: ObservableObject {
     private let settingsURL: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let dir = appSupport.appendingPathComponent("Flatpage", isDirectory: true)
+        let dir = appSupport.appendingPathComponent("Overcast", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("settings.json")
     }()
@@ -145,8 +145,8 @@ public final class FlatpageController: ObservableObject {
         snoozeUntil = nil
         HotkeyAndBrightnessController.performHapticClick()
         hotkeyController.showHUD(
-            icon: isEnabled ? "doc.plaintext" : "sun.max",
-            title: isEnabled ? "Flatpage On" : "Flatpage Off",
+            icon: isEnabled ? "cloud.fill" : "sun.max",
+            title: isEnabled ? "Overcast On" : "Overcast Off",
             subtitle: isEnabled ? config.presetID.fullLabel : "True display restored"
         )
     }
@@ -233,7 +233,7 @@ public final class FlatpageController: ObservableObject {
             backing: .buffered,
             defer: false
         )
-        win.title = "Flatpage Settings"
+        win.title = "Overcast Settings"
         win.center()
         win.isReleasedWhenClosed = false
         win.contentView = NSHostingView(rootView: view)

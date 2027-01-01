@@ -84,7 +84,7 @@ public final class FocusLimitsEngine: ObservableObject {
     private let stateURL: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let dir = appSupport.appendingPathComponent("Flatpage", isDirectory: true)
+        let dir = appSupport.appendingPathComponent("Overcast", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("focus_limits.json")
     }()
@@ -93,7 +93,7 @@ public final class FocusLimitsEngine: ObservableObject {
     private var shieldWindow: NSWindow?
     private var usageDateKey: String = FocusLimitsEngine.todayKey()
     private var lastWindDownWarningDateKey: String = ""
-    private let ownBundleID = Bundle.main.bundleIdentifier ?? "com.flatpage.app"
+    private let ownBundleID = Bundle.main.bundleIdentifier ?? "com.overcast.paper"
 
     private static let browserBundleIDs: Set<String> = [
         "com.apple.Safari",
@@ -322,19 +322,19 @@ public final class FocusLimitsEngine: ObservableObject {
         let domains = enable ? blockedSites.filter { $0.alwaysBlocked }.map(\.normalizedDomain) : []
         var blockLines = ""
         if enable && !domains.isEmpty {
-            blockLines += "# BEGIN FLATPAGE BLOCK\n"
+            blockLines += "# BEGIN OVERCAST BLOCK\n"
             for d in domains {
                 blockLines += "127.0.0.1 \(d)\n127.0.0.1 www.\(d)\n::1 \(d)\n::1 www.\(d)\n"
             }
-            blockLines += "# END FLATPAGE BLOCK\n"
+            blockLines += "# END OVERCAST BLOCK\n"
         }
 
         let pyScript = """
         import pathlib
         p = pathlib.Path('/etc/hosts')
         txt = p.read_text()
-        start = '# BEGIN FLATPAGE BLOCK'
-        end = '# END FLATPAGE BLOCK'
+        start = '# BEGIN OVERCAST BLOCK'
+        end = '# END OVERCAST BLOCK'
         if start in txt and end in txt:
             i = txt.index(start)
             j = txt.index(end) + len(end)
@@ -362,17 +362,17 @@ public final class FocusLimitsEngine: ObservableObject {
     public func setWatchdogEnabled(_ enabled: Bool) {
         if !enabled && !canLoosenRulesNow { return }
         let agentsDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents", isDirectory: true)
-        let plistURL = agentsDir.appendingPathComponent("com.flatpage.watchdog.plist")
+        let plistURL = agentsDir.appendingPathComponent("com.overcast.paper.watchdog.plist")
 
         if enabled {
             try? FileManager.default.createDirectory(at: agentsDir, withIntermediateDirectories: true)
-            let execPath = Bundle.main.executablePath ?? "/Applications/Flatpage.app/Contents/MacOS/FlatpageMac"
+            let execPath = Bundle.main.executablePath ?? "/Applications/Overcast.app/Contents/MacOS/Overcast"
             let plist = """
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
             <plist version="1.0">
             <dict>
-                <key>Label</key><string>com.flatpage.watchdog</string>
+                <key>Label</key><string>com.overcast.paper.watchdog</string>
                 <key>ProgramArguments</key><array><string>\(execPath)</string></array>
                 <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
                 <key>ThrottleInterval</key><integer>4</integer>

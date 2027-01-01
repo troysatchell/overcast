@@ -40,7 +40,7 @@ public struct MenuBarPopoverView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("Flatpage")
+                    Text("Overcast")
                         .font(.system(size: 15, weight: .semibold, design: .serif))
                     Text(controller.activeStatusSummary)
                         .font(.system(size: 10, weight: .medium, design: .monospaced))

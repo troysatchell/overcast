@@ -39,7 +39,7 @@ public final class IOSLibraryStore: ObservableObject {
         self.notesDir = base.appendingPathComponent("Notes", isDirectory: true)
         self.booksDir = base.appendingPathComponent("Books", isDirectory: true)
         self.notebooksDir = base.appendingPathComponent("Notebooks", isDirectory: true)
-        self.metadataURL = base.appendingPathComponent("flatpage_ios_metadata.json")
+        self.metadataURL = base.appendingPathComponent("overcast_ios_metadata.json")
 
         for dir in [notesDir, booksDir, notebooksDir] {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -108,7 +108,7 @@ public final class IOSLibraryStore: ObservableObject {
     public func readText(for item: FlatpageLibraryItem) -> String {
         let url = URL(fileURLWithPath: item.filePath)
         if item.kind == .epub {
-            return "EPUB imported at \(url.lastPathComponent). Export or sync chapters via Flatpage Mac or open as PDF/Markdown for full chapter paging."
+            return "EPUB imported at \(url.lastPathComponent). Export or sync chapters via Overcast Mac or open as PDF/Markdown for full chapter paging."
         }
         return (try? String(contentsOf: url, encoding: .utf8)) ?? ""
     }

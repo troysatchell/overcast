@@ -358,7 +358,7 @@ public final class ArtModeController: ObservableObject {
 
     private func loadCustomGalleryImages() {
         let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Documents/Flatpage/Gallery", isDirectory: true)
+            .appendingPathComponent("Documents/Overcast/Gallery", isDirectory: true)
         guard let urls = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else {
             customImages = []
             return

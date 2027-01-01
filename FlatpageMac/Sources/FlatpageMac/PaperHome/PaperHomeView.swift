@@ -267,7 +267,7 @@ public struct PaperHomeView: View {
                 nav.goHome()
                 HotkeyAndBrightnessController.performHapticClick()
             } label: {
-                Text(nav.primaryApp?.rawValue ?? "Flatpage Home")
+                Text(nav.primaryApp?.rawValue ?? "Overcast Home")
                     .font(.system(size: 12.5, weight: .semibold, design: .serif))
                     .foregroundStyle(ink)
             }

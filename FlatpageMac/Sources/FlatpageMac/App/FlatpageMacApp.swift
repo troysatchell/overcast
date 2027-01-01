@@ -28,9 +28,9 @@ struct FlatpageMacApp: App {
                 }
         } label: {
             Image(systemName: controller.isEnabled && !controller.isTrueColorPeek && !controller.isSnoozedNow
-                  ? "doc.plaintext.fill"
-                  : "doc.plaintext")
-                .accessibilityLabel("Flatpage")
+                  ? "cloud.fill"
+                  : "cloud")
+                .accessibilityLabel("Overcast")
         }
         .menuBarExtraStyle(.window)
     }

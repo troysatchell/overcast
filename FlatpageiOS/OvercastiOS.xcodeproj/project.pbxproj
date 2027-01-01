@@ -1,0 +1,527 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		08262A7186C672F910CD639B /* paper.css in Resources */ = {isa = PBXBuildFile; fileRef = E2FE416408F0CD5DFD444919 /* paper.css */; };
+		2C60C66B180109597217CE55 /* IOSLibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD8188DCE47415AA523C38CE /* IOSLibraryStore.swift */; };
+		2E809E81194740AB84EDE2C2 /* IOSWriterAndNotebookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3EEC499FD7138D12BB2F91 /* IOSWriterAndNotebookView.swift */; };
+		54405913E3FE8F10516BA0CE /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = B378D4EEA20DA10CD6542B25 /* popup.js */; };
+		61EECA3F7491A08CCAB7CC28 /* IOSPaperOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50088C0D0FB9D494A59C7AA9 /* IOSPaperOverlayView.swift */; };
+		621DAB38AAD02CACA1058159 /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = F72CC2999C3D5C022E4EC1C9 /* popup.html */; };
+		62BA6A0D0982E817BF975742 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64E1C5699234DD77DE19CD4E /* SafariWebExtensionHandler.swift */; };
+		ACABBBAF7599CE17868EDA9F /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = ABBA961F0FC89CAA1291669B /* manifest.json */; };
+		B438CF025E088DC1AFA4E417 /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = 7DC67690F80B3089C0F82717 /* content.js */; };
+		B93C9A2E4A82794787D9B7F4 /* IOSReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 604C617A49471179FDEFFF84 /* IOSReaderView.swift */; };
+		B9894B97B729C61A2535B47A /* OvercastSafariExt.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 69FAF36418DE67DADFFC6D4D /* OvercastSafariExt.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BCE49F26C9C07D0A308E1713 /* FlatpageiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2EDD98F00D4247852123818 /* FlatpageiOSApp.swift */; };
+		D1DC0F4E146F53BE84E446D9 /* FlatpageCore in Frameworks */ = {isa = PBXBuildFile; productRef = 65DB45517710CDB5C2C52376 /* FlatpageCore */; };
+		F11DB59C2F79E3E01E7A1B6F /* IOSSettingsAndShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9963F4E866DB5B58F5C48D20 /* IOSSettingsAndShortcutsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1B4B42FFEFDC9EAFF4445678 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A5FE9ED677CE19014ED06D24 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DED7013B54C3329C6BA6A6EC;
+			remoteInfo = OvercastSafariExt;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B60A6EC8472CD307A427931E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B9894B97B729C61A2535B47A /* OvercastSafariExt.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		00CCD2BD410EC4A5C421BAF3 /* FlatpageCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = FlatpageCore; path = ../Packages/FlatpageCore; sourceTree = SOURCE_ROOT; };
+		50088C0D0FB9D494A59C7AA9 /* IOSPaperOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSPaperOverlayView.swift; sourceTree = "<group>"; };
+		604C617A49471179FDEFFF84 /* IOSReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSReaderView.swift; sourceTree = "<group>"; };
+		64E1C5699234DD77DE19CD4E /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		69FAF36418DE67DADFFC6D4D /* OvercastSafariExt.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = OvercastSafariExt.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A3EEC499FD7138D12BB2F91 /* IOSWriterAndNotebookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSWriterAndNotebookView.swift; sourceTree = "<group>"; };
+		7DC67690F80B3089C0F82717 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = content.js; sourceTree = "<group>"; };
+		80B76940D5F640759909C869 /* OvercastiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = OvercastiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9963F4E866DB5B58F5C48D20 /* IOSSettingsAndShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSSettingsAndShortcutsView.swift; sourceTree = "<group>"; };
+		ABBA961F0FC89CAA1291669B /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
+		B378D4EEA20DA10CD6542B25 /* popup.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = popup.js; sourceTree = "<group>"; };
+		E2FE416408F0CD5DFD444919 /* paper.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = paper.css; sourceTree = "<group>"; };
+		F2EDD98F00D4247852123818 /* FlatpageiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlatpageiOSApp.swift; sourceTree = "<group>"; };
+		F72CC2999C3D5C022E4EC1C9 /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = popup.html; sourceTree = "<group>"; };
+		FD8188DCE47415AA523C38CE /* IOSLibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOSLibraryStore.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		67276C50D17636B3195E6517 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1DC0F4E146F53BE84E446D9 /* FlatpageCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3654CE550D15BF7DC1F52C63 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				80B76940D5F640759909C869 /* OvercastiOS.app */,
+				69FAF36418DE67DADFFC6D4D /* OvercastSafariExt.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5FC58D0FEF8B3053D6F0C718 /* FlatpageSafariExtension */ = {
+			isa = PBXGroup;
+			children = (
+				64E1C5699234DD77DE19CD4E /* SafariWebExtensionHandler.swift */,
+			);
+			name = FlatpageSafariExtension;
+			path = ../FlatpageSafariExtension;
+			sourceTree = "<group>";
+		};
+		8F06B8E23E81AB5F7D7C7557 = {
+			isa = PBXGroup;
+			children = (
+				5FC58D0FEF8B3053D6F0C718 /* FlatpageSafariExtension */,
+				FC4F72C94F7B9652836451B9 /* Packages */,
+				F5DB94D994EA8CAB913EA240 /* Resources */,
+				A86A4B5A3EE5AB581D9E1448 /* Sources */,
+				3654CE550D15BF7DC1F52C63 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A86A4B5A3EE5AB581D9E1448 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F2EDD98F00D4247852123818 /* FlatpageiOSApp.swift */,
+				FD8188DCE47415AA523C38CE /* IOSLibraryStore.swift */,
+				50088C0D0FB9D494A59C7AA9 /* IOSPaperOverlayView.swift */,
+				604C617A49471179FDEFFF84 /* IOSReaderView.swift */,
+				9963F4E866DB5B58F5C48D20 /* IOSSettingsAndShortcutsView.swift */,
+				7A3EEC499FD7138D12BB2F91 /* IOSWriterAndNotebookView.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		F5DB94D994EA8CAB913EA240 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7DC67690F80B3089C0F82717 /* content.js */,
+				ABBA961F0FC89CAA1291669B /* manifest.json */,
+				E2FE416408F0CD5DFD444919 /* paper.css */,
+				F72CC2999C3D5C022E4EC1C9 /* popup.html */,
+				B378D4EEA20DA10CD6542B25 /* popup.js */,
+			);
+			name = Resources;
+			path = ../FlatpageSafariExtension/Resources;
+			sourceTree = "<group>";
+		};
+		FC4F72C94F7B9652836451B9 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				00CCD2BD410EC4A5C421BAF3 /* FlatpageCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8E7D0ADC864C1D351E6D41F8 /* OvercastiOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 410D7FA89C8DB070ECED2EFE /* Build configuration list for PBXNativeTarget "OvercastiOS" */;
+			buildPhases = (
+				CB89904CE50ED0C522066D21 /* Sources */,
+				67276C50D17636B3195E6517 /* Frameworks */,
+				B60A6EC8472CD307A427931E /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B24CF0F6790D84B2D7E6E632 /* PBXTargetDependency */,
+			);
+			name = OvercastiOS;
+			packageProductDependencies = (
+				65DB45517710CDB5C2C52376 /* FlatpageCore */,
+			);
+			productName = OvercastiOS;
+			productReference = 80B76940D5F640759909C869 /* OvercastiOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DED7013B54C3329C6BA6A6EC /* OvercastSafariExt */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 023BA97E4CBB2FB3E3AABC47 /* Build configuration list for PBXNativeTarget "OvercastSafariExt" */;
+			buildPhases = (
+				46BEF4F71BA5AAD8604B210B /* Sources */,
+				96403461002AE0DBA49043A6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OvercastSafariExt;
+			packageProductDependencies = (
+			);
+			productName = OvercastSafariExt;
+			productReference = 69FAF36418DE67DADFFC6D4D /* OvercastSafariExt.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A5FE9ED677CE19014ED06D24 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					8E7D0ADC864C1D351E6D41F8 = {
+						ProvisioningStyle = Automatic;
+					};
+					DED7013B54C3329C6BA6A6EC = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 3CD3FC3C568A30AEF19AFC92 /* Build configuration list for PBXProject "OvercastiOS" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 8F06B8E23E81AB5F7D7C7557;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				70B9DA876D67777A124D8A3B /* XCLocalSwiftPackageReference "../Packages/FlatpageCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 3654CE550D15BF7DC1F52C63 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8E7D0ADC864C1D351E6D41F8 /* OvercastiOS */,
+				DED7013B54C3329C6BA6A6EC /* OvercastSafariExt */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		96403461002AE0DBA49043A6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B438CF025E088DC1AFA4E417 /* content.js in Resources */,
+				ACABBBAF7599CE17868EDA9F /* manifest.json in Resources */,
+				08262A7186C672F910CD639B /* paper.css in Resources */,
+				621DAB38AAD02CACA1058159 /* popup.html in Resources */,
+				54405913E3FE8F10516BA0CE /* popup.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		46BEF4F71BA5AAD8604B210B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				62BA6A0D0982E817BF975742 /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CB89904CE50ED0C522066D21 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BCE49F26C9C07D0A308E1713 /* FlatpageiOSApp.swift in Sources */,
+				2C60C66B180109597217CE55 /* IOSLibraryStore.swift in Sources */,
+				61EECA3F7491A08CCAB7CC28 /* IOSPaperOverlayView.swift in Sources */,
+				B93C9A2E4A82794787D9B7F4 /* IOSReaderView.swift in Sources */,
+				F11DB59C2F79E3E01E7A1B6F /* IOSSettingsAndShortcutsView.swift in Sources */,
+				2E809E81194740AB84EDE2C2 /* IOSWriterAndNotebookView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B24CF0F6790D84B2D7E6E632 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DED7013B54C3329C6BA6A6EC /* OvercastSafariExt */;
+			targetProxy = 1B4B42FFEFDC9EAFF4445678 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		61377FEC0E1C117D17CC5594 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.overcast.paper.ios;
+				PRODUCT_NAME = Overcast;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		65EF8A197584CB8004B0D492 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		66990E231E8F4B93ED9B4FE7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.overcast.paper.ios;
+				PRODUCT_NAME = Overcast;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		68E88B1EAC550DB0C22FA9FC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = "com.apple.Safari.web-extension";
+				INFOPLIST_KEY_NSExtension_NSExtensionPrincipalClass = "$(PRODUCT_MODULE_NAME).SafariWebExtensionHandler";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.overcast.paper.ios.safari;
+				PRODUCT_NAME = OvercastSafariExtension;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		720191A20008157AA44E6F3B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D095050A01E69C4807C8559F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = "com.apple.Safari.web-extension";
+				INFOPLIST_KEY_NSExtension_NSExtensionPrincipalClass = "$(PRODUCT_MODULE_NAME).SafariWebExtensionHandler";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.overcast.paper.ios.safari;
+				PRODUCT_NAME = OvercastSafariExtension;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		023BA97E4CBB2FB3E3AABC47 /* Build configuration list for PBXNativeTarget "OvercastSafariExt" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				68E88B1EAC550DB0C22FA9FC /* Debug */,
+				D095050A01E69C4807C8559F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		3CD3FC3C568A30AEF19AFC92 /* Build configuration list for PBXProject "OvercastiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				720191A20008157AA44E6F3B /* Debug */,
+				65EF8A197584CB8004B0D492 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		410D7FA89C8DB070ECED2EFE /* Build configuration list for PBXNativeTarget "OvercastiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				61377FEC0E1C117D17CC5594 /* Debug */,
+				66990E231E8F4B93ED9B4FE7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		70B9DA876D67777A124D8A3B /* XCLocalSwiftPackageReference "../Packages/FlatpageCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../Packages/FlatpageCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		65DB45517710CDB5C2C52376 /* FlatpageCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FlatpageCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A5FE9ED677CE19014ED06D24 /* Project object */;
+}

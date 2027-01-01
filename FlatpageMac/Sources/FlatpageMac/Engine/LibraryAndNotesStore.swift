@@ -59,7 +59,7 @@ public final class LibraryAndNotesStore: ObservableObject {
     public init() {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents", isDirectory: true)
-        self.rootDir = docs.appendingPathComponent("Flatpage", isDirectory: true)
+        self.rootDir = docs.appendingPathComponent("Overcast", isDirectory: true)
         self.notesDir = rootDir.appendingPathComponent("Notes", isDirectory: true)
         self.booksDir = rootDir.appendingPathComponent("Books", isDirectory: true)
         self.articlesDir = rootDir.appendingPathComponent("Articles", isDirectory: true)
@@ -416,7 +416,7 @@ public enum EPUBReaderParser {
         let cacheRoot = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory())
         let extractDir = cacheRoot
-            .appendingPathComponent("FlatpageEPUB", isDirectory: true)
+            .appendingPathComponent("OvercastEPUB", isDirectory: true)
             .appendingPathComponent(epubURL.lastPathComponent.replacingOccurrences(of: ".", with: "_"), isDirectory: true)
 
         if !FileManager.default.fileExists(atPath: extractDir.path) {

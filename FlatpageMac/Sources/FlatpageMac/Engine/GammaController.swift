@@ -16,7 +16,7 @@ public final class GammaController {
     private let markerURL: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
-        let dir = appSupport.appendingPathComponent("Flatpage", isDirectory: true)
+        let dir = appSupport.appendingPathComponent("Overcast", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("active_session.json")
     }()

@@ -15,7 +15,7 @@ public final class AppRuleMonitor: ObservableObject {
     public var onRuleEvaluationChanged: (() -> Void)?
 
     private nonisolated(unsafe) var observer: NSObjectProtocol?
-    private let ownBundleID = Bundle.main.bundleIdentifier ?? "com.flatpage.app"
+    private let ownBundleID = Bundle.main.bundleIdentifier ?? "com.overcast.paper"
 
     public init() {
         updateFrontmost(NSWorkspace.shared.frontmostApplication)

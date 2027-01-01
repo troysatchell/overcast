@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Flatpage — Kindle-Like Paper Display",
+  "name": "Overcast — Kindle-Like Paper Display",
   "version": "1.0.0",
   "description": "Transforms glowing web pages into calm matte e-ink paper with white-point cap, black-floor lift, desaturation, grain, and reading mode.",
   "permissions": ["storage", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Flatpage Paper Mode"
+    "default_title": "Overcast Paper Mode"
   },
   "content_scripts": [
     {

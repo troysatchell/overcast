@@ -4,14 +4,14 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 MAC_PKG="$ROOT_DIR/FlatpageMac"
 DIST_DIR="$ROOT_DIR/dist"
-APP_NAME="Flatpage.app"
+APP_NAME="Overcast.app"
 APP_BUNDLE="$DIST_DIR/$APP_NAME"
 INSTALL_PATH="/Applications/$APP_NAME"
 
 echo "==> Running FlatpageCore unit tests..."
 (cd "$ROOT_DIR/Packages/FlatpageCore" && swift test)
 
-echo "==> Building FlatpageMac (Release, arm64)..."
+echo "==> Building Overcast (Release, arm64)..."
 (cd "$MAC_PKG" && swift build -c release)
 BIN_PATH="$MAC_PKG/.build/release/FlatpageMac"
 
@@ -23,44 +23,53 @@ fi
 echo "==> Packaging $APP_BUNDLE..."
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
-cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/FlatpageMac"
-chmod +x "$APP_BUNDLE/Contents/MacOS/FlatpageMac"
+cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/Overcast"
+chmod +x "$APP_BUNDLE/Contents/MacOS/Overcast"
 
-# Generate a crisp monochrome paper-fold .icns icon using Python + iconutil
-ICONSET_DIR="$(mktemp -d)/Flatpage.iconset"
+# Generate a calm minimalist matte-overcast .icns icon using Python + iconutil
+ICONSET_DIR="$(mktemp -d)/Overcast.iconset"
 mkdir -p "$ICONSET_DIR"
 python3 - <<PYEOF
-import struct, zlib, pathlib
+import math, struct, zlib, pathlib
 
 def write_png(path, size):
-    # Minimalist archival cream page with subtle folded corner & ruled ink lines
     rows = []
-    pad = int(size * 0.14)
-    fold = int(size * 0.24)
+    cx, cy = size * 0.5, size * 0.5
+    radius = size * 0.44
     for y in range(size):
         row = bytearray([0])
         for x in range(size):
-            in_page = (pad <= x < size - pad) and (pad <= y < size - pad)
-            in_corner = (x >= size - pad - fold) and (y < pad + fold) and ((x - (size - pad - fold)) + (y - pad) > fold)
-            if not in_page or in_corner:
+            # Rounded squircle mask
+            dx = abs(x - cx) / radius
+            dy = abs(y - cy) / radius
+            d = (dx ** 4 + dy ** 4) ** 0.25
+            if d > 1.0:
                 row.extend((0, 0, 0, 0))
                 continue
-            # Border
-            on_border = (x == pad or x == size - pad - 1 or y == pad or y == size - pad - 1)
-            on_fold = (x >= size - pad - fold) and (y < pad + fold)
-            if on_border:
-                row.extend((46, 44, 40, 255))
-            elif on_fold:
-                row.extend((222, 217, 205, 255))
+            # Soft overcast matte sky gradient + calm diffused sun disc behind mist
+            ny = (y - (cy - radius)) / max(1.0, 2 * radius)
+            base_r = int(238 - ny * 26)
+            base_g = int(234 - ny * 24)
+            base_b = int(224 - ny * 20)
+            # Soft low sun disc
+            sd = math.hypot(x - size * 0.5, y - size * 0.44) / (size * 0.19)
+            if sd < 1.0:
+                blend = (1.0 - sd * sd) * 0.35
+                base_r = int(base_r * (1 - blend) + 252 * blend)
+                base_g = int(base_g * (1 - blend) + 248 * blend)
+                base_b = int(base_b * (1 - blend) + 236 * blend)
+            # Subtle mist horizon cloud band
+            wave = size * 0.56 + math.sin((x / max(1, size)) * math.pi * 2.0) * size * 0.025
+            if y > wave:
+                band = min(1.0, (y - wave) / (size * 0.16))
+                base_r = int(base_r * (1 - 0.18 * band) + 62 * 0.18 * band)
+                base_g = int(base_g * (1 - 0.18 * band) + 60 * 0.18 * band)
+                base_b = int(base_b * (1 - 0.18 * band) + 56 * 0.18 * band)
+            # Crisp thin hairline border
+            if d > 0.96:
+                row.extend((58, 56, 52, 230))
             else:
-                # Subtle ink text lines
-                rel_y = (y - pad) / max(1, size - 2 * pad)
-                rel_x = (x - pad) / max(1, size - 2 * pad)
-                is_line = (0.28 < rel_y < 0.80) and (0.16 < rel_x < 0.82) and (int(rel_y * 16) % 2 == 0) and (abs((rel_y * 16) % 1 - 0.5) < 0.18)
-                if is_line and not (rel_y < 0.36 and rel_x > 0.62):
-                    row.extend((54, 52, 48, 220))
-                else:
-                    row.extend((244, 240, 230, 255))
+                row.extend((base_r, base_g, base_b, 255))
         rows.append(bytes(row))
     raw = b"".join(rows)
     def chunk(tag, data):
@@ -85,17 +94,17 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>FlatpageMac</string>
+    <string>Overcast</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.flatpage.app</string>
+    <string>com.overcast.paper</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Flatpage</string>
+    <string>Overcast</string>
     <key>CFBundleDisplayName</key>
-    <string>Flatpage</string>
+    <string>Overcast</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -109,7 +118,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Flatpage optionally reads the active browser tab URL to enforce your chosen blocked websites and Now Playing status.</string>
+    <string>Overcast optionally reads the active browser tab URL to enforce your chosen blocked websites and Now Playing status.</string>
 </dict>
 </plist>
 PLIST

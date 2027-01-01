@@ -58,7 +58,7 @@ public struct IOSReaderView: View {
                     }
                 }
             }
-            .navigationTitle("Flatpage Library")
+            .navigationTitle("Overcast Library")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showURLSheet = true } label: { Image(systemName: "link.badge.plus") }

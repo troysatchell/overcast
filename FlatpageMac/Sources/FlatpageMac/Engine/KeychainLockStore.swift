@@ -27,7 +27,7 @@ public final class KeychainLockStore: Sendable {
         }
     }
 
-    private let service = "com.flatpage.limits.keychain"
+    private let service = "com.overcast.paper.limits.keychain"
     private let account = "lock-state-v1"
 
     public init() {}
